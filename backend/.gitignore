@@ -1,0 +1,13 @@
+.env
+cookies.txt
+*.cookies
+*.cookie
+cookies/
+temp/cookies/
+temp/
+__pycache__/
+*.py[cod]
+venv/
+.pytest_cache/
+*.part
+*.ytdl

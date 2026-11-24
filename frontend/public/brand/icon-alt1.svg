@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
+  <!-- Alt 1: Integrated Play with Downward Arrow Chevron -->
+  <rect width="48" height="48" rx="12" fill="#4F46E5" />
+  <!-- Solid Play Polygon -->
+  <path d="M17 12C17 11 18.2 10.4 19 11L33 20C33.8 20.5 33.8 21.7 33 22.2L19 31.2C18.2 31.8 17 31.2 17 30.2V12Z" fill="#FFFFFF" fill-opacity="0.25" />
+  <!-- Crisp Center Arrow -->
+  <path d="M24 14V33M17 26L24 33L31 26" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

@@ -1,0 +1,47 @@
+version: "3.8"
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: savereel-backend
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - MAX_FILESIZE_MB=${MAX_FILESIZE_MB:-500}
+      - MAX_DURATION_MIN=${MAX_DURATION_MIN:-60}
+      - RATE_LIMIT_PER_MIN=${RATE_LIMIT_PER_MIN:-60}
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000,https://savereel.pro}
+      - PROXY_URL=${PROXY_URL:-}
+      - COOKIES_FILE=${COOKIES_FILE:-}
+    volumes:
+      - backend-temp:/app/temp/downloads
+      - ./cookies.txt:/app/cookies.txt:ro
+    networks:
+      - savereel-net
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: savereel-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - INTERNAL_API_URL=http://backend:8000
+      - NEXT_PUBLIC_API_URL=http://localhost:8000
+      - NEXT_PUBLIC_SITE_URL=https://savereel.pro
+    depends_on:
+      - backend
+    networks:
+      - savereel-net
+
+volumes:
+  backend-temp:
+
+networks:
+  savereel-net:
+    driver: bridge
