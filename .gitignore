@@ -26,7 +26,12 @@ node_modules/
 out/
 .npm-cache/
 
-# Temporary downloads
+# SQLite databases & temp downloads
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+data/downloads/
 backend/temp/
 temp/
 downloads/

@@ -2,52 +2,54 @@
 
 **SaveReel** is a modern, high-performance web application designed for downloading public videos and audio from major platforms (YouTube including Shorts, Instagram Reels, TikTok, Pinterest, Facebook, and X/Twitter).
 
-Built with **FastAPI**, **yt-dlp** (direct Python API), **ffmpeg**, and **Next.js 14** (App Router).
+Built as a **100% unified Next.js 14 Full-Stack Application** with native TypeScript API route handlers, SQLite database engine, `yt-dlp`, and `ffmpeg`.
 
 ---
 
 ## Features
 
 - **Multi-Platform Support**: YouTube, Shorts, TikTok, Instagram Reels, Pinterest, Facebook, and X (Twitter).
-- **Pure Python API Engine**: Uses `yt-dlp`'s Python library with zero shell string execution.
+- **100% Node.js Full-Stack Architecture**: Single server, single port — runs completely with `npm install` and `npm start`.
 - **Merged High Quality MP4 & MP3**: Automatically merges 1080p/720p best video and audio via `ffmpeg`, or extracts standalone 192kbps MP3 audio.
-- **SSRF Hardened**: Multi-stage IP and DNS validation blocking loopback, RFC 1918 private subnets, cloud metadata endpoints, and internal network scans.
-- **In-Memory Caching & Rate Limiting**: 10-minute TTL metadata cache and sliding-window per-IP rate limiting (HTTP 429).
-- **Automated Temp Cleaner**: Periodic background task purging lingering download folders older than 10 minutes.
-- **Mobile-First Responsive UI**: Dark/Light mode toggle, dynamic platform badge auto-highlighting, skeleton loaders, and live download indicators.
-- **SEO Landing Pages**: Pre-built routes with unique metadata, FAQs, and step-by-step guides for YouTube, Instagram Reels, TikTok, and Pinterest.
+- **Embedded SQLite Database**: Auto-seeds admin credentials (`admin` / `AdminPass123!`), SEO settings, tracking, ad slots, and overlays.
+- **Mobile-First Minimalist UI**: Dark/Light mode toggle, dynamic platform badge auto-highlighting, skeleton loaders, and live download indicators.
+- **Full Admin Panel (`/admin`)**: Dashboard analytics, SEO management, ad units, and modals.
 
 ---
 
 ## Tech Stack
 
-- **Backend**: Python 3.11, FastAPI, Uvicorn, yt-dlp, ffmpeg
-- **Frontend**: Next.js 14 (App Router), TypeScript, Tailwind CSS, Lucide Icons
-- **Deployment**: Docker, Docker Compose, Nginx Reverse Proxy with Let's Encrypt SSL
+- **Full-Stack Framework**: Next.js 14 (App Router & Route Handlers), TypeScript, Tailwind CSS, Lucide Icons
+- **Database**: SQLite3 with asynchronous Node.js driver (`sqlite` + `sqlite3`)
+- **Media Engine**: `yt-dlp` & `ffmpeg`
+- **Authentication**: JWT session cookies + bcryptjs security
 
 ---
 
-## Configuration (`.env`)
+## 🚀 Quick Start (Single Command)
 
-Copy `.env.example` to `.env` in the root and in `backend/`:
-
-| Variable | Default | Description |
-|---|---|---|
-| `MAX_FILESIZE_MB` | `500` | Maximum file size in megabytes permitted for download |
-| `MAX_DURATION_MIN` | `60` | Maximum video duration in minutes allowed |
-| `RATE_LIMIT_PER_MIN` | `60` | Maximum requests per IP per minute (HTTP 429 triggered above this) |
-| `ALLOWED_ORIGINS` | `http://localhost:3000` | Comma-separated list of allowed CORS origins |
-| `PROXY_URL` | *(empty)* | Optional HTTP/HTTPS/SOCKS5 proxy URL (e.g., `socks5://127.0.0.1:9050`) |
-| `COOKIES_FILE` | *(empty)* | Path to a Netscape-format cookies file for authenticated platforms |
-
----
-
-## Local Development Setup
-
-### 1. Backend Setup
 ```bash
-cd backend
-python -m venv venv
+cd frontend
+npm install
+npm run build
+npm start
+```
+Your full-stack application and API are now live on `http://localhost:3000`!
+
+---
+
+## cPanel / MilesWeb Cloud Deployment
+
+1. Open **cPanel** > **Setup Node.js App**.
+2. Create application selecting Node 18 or 20, pointing to the `frontend` folder.
+3. In cPanel Terminal:
+   ```bash
+   cd ~/savereel/frontend
+   npm install
+   npm run build
+   ```
+4. Click **Restart Application** in cPanel!
+
 
 # Windows
 .\venv\Scripts\activate
