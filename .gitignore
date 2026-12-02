@@ -2,6 +2,7 @@
 .env
 .env.local
 .env.*.local
+.env.production
 
 # Cookies & Authentication tokens
 cookies.txt
@@ -26,12 +27,13 @@ node_modules/
 out/
 .npm-cache/
 
-# SQLite databases & temp downloads
+# Local runtime databases & downloaded binaries
 *.db
-*.db-journal
-*.db-wal
 *.db-shm
-data/downloads/
+*.db-wal
+frontend/data/
+frontend/bin/
+backend/data/
 backend/temp/
 temp/
 downloads/

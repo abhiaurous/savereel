@@ -1,7 +1,9 @@
-import { execFile, spawn } from "child_process";
+import { execFile, execFileSync, spawn } from "child_process";
 import path from "path";
 import fs from "fs";
+import https from "https";
 import { promisify } from "util";
+import JSZip from "jszip";
 
 const execFileAsync = promisify(execFile);
 
@@ -30,25 +32,205 @@ export interface VideoInfoResponse {
   formats: MediaFormatOption[];
 }
 
-export function findYtDlpBinary(): string {
-  if (process.env.YTDLP_PATH && fs.existsSync(process.env.YTDLP_PATH)) {
-    return process.env.YTDLP_PATH;
+export class DownloaderError extends Error {
+  code?: string;
+  help_url?: string;
+  local_download_url?: string;
+  status: number;
+
+  constructor(
+    message: string,
+    options?: {
+      status?: number;
+      code?: string;
+      help_url?: string;
+      local_download_url?: string;
+    }
+  ) {
+    super(message);
+    this.status = options?.status || 422;
+    this.code = options?.code;
+    this.help_url = options?.help_url;
+    this.local_download_url = options?.local_download_url;
+  }
+}
+
+let ytDlpDownloadPromise: Promise<string> | null = null;
+
+function canRunBinary(cmd: string, args: string[] = ["--version"]): boolean {
+  try {
+    execFileSync(cmd, args, { stdio: "ignore", timeout: 5000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function findFfmpegBinary(): string | null {
+  if (process.env.FFMPEG_PATH && fs.existsSync(process.env.FFMPEG_PATH)) {
+    return process.env.FFMPEG_PATH;
   }
 
-  const possiblePaths = [
-    "yt-dlp",
-    path.join(process.cwd(), "bin", process.platform === "win32" ? "yt-dlp.exe" : "yt-dlp"),
-    path.join(process.cwd(), "..", "backend", "venv", process.platform === "win32" ? "Scripts/yt-dlp.exe" : "bin/yt-dlp"),
-    path.join(process.env.HOME || "", "bin", "yt-dlp"),
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const staticPath = require("ffmpeg-static");
+    if (typeof staticPath === "string" && fs.existsSync(staticPath)) {
+      return staticPath;
+    }
+  } catch {
+    // fallback below
+  }
+
+  const binName = process.platform === "win32" ? "ffmpeg.exe" : "ffmpeg";
+  const cwd = process.cwd();
+  const candidates = [
+    path.join(cwd, "node_modules", "ffmpeg-static", binName),
+    path.join(cwd, "frontend", "node_modules", "ffmpeg-static", binName),
+    path.join(cwd, "bin", binName),
+    path.join(cwd, "frontend", "bin", binName),
+    path.join(process.env.HOME || "", "bin", binName),
   ];
 
-  for (const p of possiblePaths) {
-    if (p === "yt-dlp" || fs.existsSync(p)) {
+  for (const p of candidates) {
+    if (p && fs.existsSync(p)) {
       return p;
     }
   }
 
-  return "yt-dlp";
+  if (canRunBinary("ffmpeg", ["-version"])) {
+    return "ffmpeg";
+  }
+
+  return null;
+}
+
+export function findExistingYtDlpBinary(): string | null {
+  if (process.env.YTDLP_PATH && fs.existsSync(process.env.YTDLP_PATH)) {
+    return process.env.YTDLP_PATH;
+  }
+
+  const binName = process.platform === "win32" ? "yt-dlp.exe" : "yt-dlp";
+  const cwd = process.cwd();
+  const fileCandidates = [
+    path.join(cwd, "bin", binName),
+    path.join(cwd, "frontend", "bin", binName),
+    path.join(process.env.HOME || "", "bin", binName),
+    path.join(cwd, "..", "backend", "venv", process.platform === "win32" ? "Scripts" : "bin", binName),
+    path.join(cwd, "backend", "venv", process.platform === "win32" ? "Scripts" : "bin", binName),
+  ];
+
+  for (const p of fileCandidates) {
+    if (p && fs.existsSync(p)) {
+      return p;
+    }
+  }
+
+  if (canRunBinary("yt-dlp", ["--version"])) {
+    return "yt-dlp";
+  }
+
+  return null;
+}
+
+function downloadBinaryFile(url: string, dest: string, redirects = 0): Promise<string> {
+  return new Promise((resolve, reject) => {
+    if (redirects > 5) return reject(new Error("Too many redirects while downloading yt-dlp"));
+    https
+      .get(url, { headers: { "User-Agent": "SaveReel-Runtime" } }, (res) => {
+        if (
+          res.statusCode &&
+          res.statusCode >= 300 &&
+          res.statusCode < 400 &&
+          res.headers.location
+        ) {
+          res.resume();
+          return resolve(downloadBinaryFile(res.headers.location, dest, redirects + 1));
+        }
+        if (res.statusCode !== 200) {
+          res.resume();
+          return reject(new Error(`Failed to download yt-dlp (HTTP ${res.statusCode})`));
+        }
+        const file = fs.createWriteStream(dest);
+        res.pipe(file);
+        file.on("finish", () => file.close(() => resolve(dest)));
+        file.on("error", (err) => {
+          try {
+            fs.unlinkSync(dest);
+          } catch {}
+          reject(err);
+        });
+      })
+      .on("error", reject);
+  });
+}
+
+export async function ensureYtDlpBinary(): Promise<string> {
+  const existing = findExistingYtDlpBinary();
+  if (existing) return existing;
+
+  if (ytDlpDownloadPromise) {
+    return ytDlpDownloadPromise;
+  }
+
+  ytDlpDownloadPromise = (async () => {
+    const cwd = process.cwd();
+    const isRoot = fs.existsSync(path.join(cwd, "frontend", "package.json"));
+    const binDir = isRoot ? path.join(cwd, "frontend", "bin") : path.join(cwd, "bin");
+    fs.mkdirSync(binDir, { recursive: true });
+
+    const isWin = process.platform === "win32";
+    const isMac = process.platform === "darwin";
+    const binName = isWin ? "yt-dlp.exe" : "yt-dlp";
+    const destPath = path.join(binDir, binName);
+
+    let releaseFile = "yt-dlp_linux";
+    if (isWin) releaseFile = "yt-dlp.exe";
+    else if (isMac) releaseFile = "yt-dlp_macos";
+
+    const downloadUrl = `https://github.com/yt-dlp/yt-dlp/releases/latest/download/${releaseFile}`;
+    await downloadBinaryFile(downloadUrl, destPath);
+    if (!isWin) {
+      fs.chmodSync(destPath, 0o755);
+    }
+    return destPath;
+  })();
+
+  try {
+    return await ytDlpDownloadPromise;
+  } catch (err) {
+    ytDlpDownloadPromise = null;
+    throw err;
+  }
+}
+
+export function validateUrl(rawUrl: string): string {
+  const trimmed = rawUrl.trim();
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    throw new DownloaderError("The provided string is not a valid HTTP/HTTPS URL.", {
+      status: 400,
+    });
+  }
+
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    throw new DownloaderError("Only HTTP and HTTPS URLs are supported.", { status: 400 });
+  }
+
+  const host = parsed.hostname.toLowerCase();
+  if (
+    host === "localhost" ||
+    host === "127.0.0.1" ||
+    host === "::1" ||
+    host.startsWith("10.") ||
+    host.startsWith("192.168.") ||
+    host === "169.254.169.254"
+  ) {
+    throw new DownloaderError("Private or local network URLs are not allowed.", { status: 400 });
+  }
+
+  return trimmed;
 }
 
 export function formatBytes(bytes: number | null | undefined): string {
@@ -88,7 +270,12 @@ export function detectPlatform(url: string): string {
 }
 
 export function sanitizeFilename(name: string): string {
-  return name.replace(/[/\\?%*:|"<>]/g, "_").trim().substring(0, 100);
+  const cleaned = name
+    .replace(/[/\\?%*:|"<>]/g, "_")
+    .replace(/\s+/g, " ")
+    .trim()
+    .substring(0, 100);
+  return cleaned || "SaveReel_Media";
 }
 
 export function cleanAndDedupeFormats(rawInfo: any): MediaFormatOption[] {
@@ -144,7 +331,6 @@ export function cleanAndDedupeFormats(rawInfo: any): MediaFormatOption[] {
     }
   }
 
-  // Sort descending by height
   const sortedHeights = Array.from(bestByHeight.keys()).sort((a, b) => b - a);
 
   for (const h of sortedHeights) {
@@ -171,7 +357,6 @@ export function cleanAndDedupeFormats(rawInfo: any): MediaFormatOption[] {
     });
   }
 
-  // Fallback if no specific heights found
   if (cleaned.length === 0) {
     const fallbackSize = rawInfo.filesize || rawInfo.filesize_approx || null;
     cleaned.push({
@@ -188,7 +373,6 @@ export function cleanAndDedupeFormats(rawInfo: any): MediaFormatOption[] {
     });
   }
 
-  // Audio Tab: MP3 192kbps
   cleaned.push({
     format_id: "bestaudio/best",
     raw_format_id: "bestaudio",
@@ -203,7 +387,6 @@ export function cleanAndDedupeFormats(rawInfo: any): MediaFormatOption[] {
     fps: null,
   });
 
-  // Audio Tab: M4A original
   cleaned.push({
     format_id: "bestaudio[ext=m4a]/bestaudio/best",
     raw_format_id: "bestaudio",
@@ -221,22 +404,38 @@ export function cleanAndDedupeFormats(rawInfo: any): MediaFormatOption[] {
   return cleaned;
 }
 
-export async function extractVideoInfo(url: string): Promise<VideoInfoResponse> {
-  const binary = findYtDlpBinary();
+export async function extractVideoInfo(
+  url: string,
+  cookiePath?: string | null
+): Promise<VideoInfoResponse> {
+  const safeUrl = validateUrl(url);
+  const binary = await ensureYtDlpBinary();
 
   const args = [
     "--dump-json",
     "--no-playlist",
     "--no-warnings",
-    "--socket-timeout", "30",
-    url,
+    "--socket-timeout",
+    "30",
   ];
+
+  if (cookiePath && fs.existsSync(cookiePath)) {
+    args.push("--cookies", cookiePath);
+  } else if (process.env.COOKIES_FILE && fs.existsSync(process.env.COOKIES_FILE)) {
+    args.push("--cookies", process.env.COOKIES_FILE);
+  }
+
+  if (process.env.PROXY_URL) {
+    args.push("--proxy", process.env.PROXY_URL);
+  }
+
+  args.push(safeUrl);
 
   try {
     const { stdout } = await execFileAsync(binary, args, { maxBuffer: 50 * 1024 * 1024 });
     const rawInfo = JSON.parse(stdout);
 
-    const platform = detectPlatform(url);
+    const platform = detectPlatform(safeUrl);
     const duration = rawInfo.duration || 0;
     const formats = cleanAndDedupeFormats(rawInfo);
 
@@ -247,25 +446,58 @@ export async function extractVideoInfo(url: string): Promise<VideoInfoResponse> 
       duration_formatted: formatDuration(duration),
       uploader: rawInfo.uploader || rawInfo.channel || "Unknown Creator",
       platform,
-      original_url: url,
+      original_url: safeUrl,
       formats,
     };
   } catch (err: any) {
-    const msg = err.stderr || err.message || "Failed to extract video information";
-    throw new Error(msg);
+    const msg = String(err.stderr || err.message || "Failed to extract video information");
+    const lower = msg.toLowerCase();
+
+    if (
+      lower.includes("sign in") ||
+      lower.includes("login") ||
+      lower.includes("cookies") ||
+      lower.includes("confirm you’re not a bot") ||
+      lower.includes("confirm you're not a bot") ||
+      lower.includes("private video")
+    ) {
+      throw new DownloaderError(
+        "This video requires login cookies or bot verification on this server. Upload a cookies.txt file or use Local CLI Download.",
+        {
+          status: 403,
+          code: "login_required",
+          help_url: "/how-to-export-cookies",
+          local_download_url: "/local-download",
+        }
+      );
+    }
+
+    throw new DownloaderError(msg, { status: 422 });
   }
 }
 
 export async function downloadMediaFile(options: {
   url: string;
-  formatSelector: string;
+  height?: number | null;
+  formatSelector?: string | null;
   outputDirectory: string;
   audioOnly?: boolean;
   audioFormat?: string;
   outputFilename?: string;
-}): Promise<{ filePath: string; filename: string }> {
-  const binary = findYtDlpBinary();
-  const { url, formatSelector, outputDirectory, audioOnly, audioFormat = "mp3" } = options;
+  cookiePath?: string | null;
+}): Promise<{ filePath: string; filename: string; mimeType: string }> {
+  const safeUrl = validateUrl(options.url);
+  const binary = await ensureYtDlpBinary();
+  const ffmpegPath = findFfmpegBinary();
+
+  const {
+    height,
+    formatSelector,
+    outputDirectory,
+    audioOnly = false,
+    audioFormat = "mp3",
+    cookiePath,
+  } = options;
 
   if (!fs.existsSync(outputDirectory)) {
     fs.mkdirSync(outputDirectory, { recursive: true });
@@ -274,19 +506,33 @@ export async function downloadMediaFile(options: {
   const baseName = options.outputFilename || `savereel_${Date.now()}`;
   const template = path.join(outputDirectory, `${baseName}.%(ext)s`);
 
-  const args: string[] = [
-    "--no-playlist",
-    "--no-warnings",
-    "-o", template,
-  ];
+  const args: string[] = ["--no-playlist", "--no-warnings", "-o", template];
 
-  if (audioOnly) {
-    args.push("-x", "--audio-format", audioFormat);
-  } else {
-    args.push("-f", formatSelector, "--merge-output-format", "mp4");
+  if (ffmpegPath) {
+    args.push("--ffmpeg-location", ffmpegPath);
   }
 
-  args.push(url);
+  if (cookiePath && fs.existsSync(cookiePath)) {
+    args.push("--cookies", cookiePath);
+  } else if (process.env.COOKIES_FILE && fs.existsSync(process.env.COOKIES_FILE)) {
+    args.push("--cookies", process.env.COOKIES_FILE);
+  }
+
+  if (process.env.PROXY_URL) {
+    args.push("--proxy", process.env.PROXY_URL);
+  }
+
+  if (audioOnly) {
+    const fmt = audioFormat === "m4a" ? "m4a" : "mp3";
+    args.push("-x", "--audio-format", fmt, "--audio-quality", "192K");
+  } else {
+    const selector = height
+      ? `bestvideo[height<=${height}]+bestaudio/best[height<=${height}]/best`
+      : formatSelector || "bestvideo+bestaudio/best";
+    args.push("-f", selector, "--merge-output-format", "mp4");
+  }
+
+  args.push(safeUrl);
 
   return new Promise((resolve, reject) => {
     const proc = spawn(binary, args);
@@ -301,7 +547,6 @@ export async function downloadMediaFile(options: {
         return reject(new Error(`Download failed with exit code ${code}: ${stderr}`));
       }
 
-      // Find downloaded file matching baseName
       const files = fs.readdirSync(outputDirectory);
       const matched = files.find((f) => f.startsWith(baseName));
 
@@ -310,11 +555,49 @@ export async function downloadMediaFile(options: {
       }
 
       const filePath = path.join(outputDirectory, matched);
-      resolve({ filePath, filename: matched });
+      const ext = path.extname(matched).toLowerCase();
+      let mimeType = "application/octet-stream";
+      if (ext === ".mp4") mimeType = "video/mp4";
+      else if (ext === ".mp3") mimeType = "audio/mpeg";
+      else if (ext === ".m4a") mimeType = "audio/mp4";
+      else if (ext === ".webm") mimeType = "video/webm";
+
+      resolve({ filePath, filename: matched, mimeType });
     });
 
-    proc.on("error", (err) => {
-      reject(err);
-    });
+    proc.on("error", (err) => reject(err));
   });
+}
+
+export async function downloadZipArchive(options: {
+  url: string;
+  height?: number | null;
+  outputDirectory: string;
+  cookiePath?: string | null;
+}): Promise<{ zipPath: string; zipFilename: string }> {
+  const info = await extractVideoInfo(options.url, options.cookiePath);
+  const safeTitle = sanitizeFilename(info.title);
+
+  const videoRes = await downloadMediaFile({
+    url: options.url,
+    height: options.height,
+    outputDirectory: options.outputDirectory,
+    audioOnly: false,
+    outputFilename: `${safeTitle}_video`,
+    cookiePath: options.cookiePath,
+  });
+
+  const zip = new JSZip();
+  zip.file(videoRes.filename, fs.readFileSync(videoRes.filePath));
+  zip.file(
+    "info.txt",
+    `Title: ${info.title}\nUploader: ${info.uploader}\nPlatform: ${info.platform}\nURL: ${info.original_url}\nDownloaded via SaveReel.pro\n`
+  );
+
+  const zipFilename = `${safeTitle}_SaveReel_Bundle.zip`;
+  const zipPath = path.join(options.outputDirectory, zipFilename);
+  const buffer = await zip.generateAsync({ type: "nodebuffer" });
+  fs.writeFileSync(zipPath, buffer);
+
+  return { zipPath, zipFilename };
 }

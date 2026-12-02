@@ -4,7 +4,9 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
-  // 100% unified Full-Stack Node.js architecture - Native API Route Handlers in /src/app/api
+  experimental: {
+    serverComponentsExternalPackages: ["sqlite3", "sqlite", "ffmpeg-static"],
+  },
 };
 
 export default nextConfig;

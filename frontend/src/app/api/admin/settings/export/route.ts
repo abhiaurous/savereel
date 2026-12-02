@@ -2,12 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedAdmin } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(req: NextRequest) {
   const user = await getAuthenticatedAdmin(req);
   if (!user) return NextResponse.json({ detail: "Authentication required" }, { status: 401 });
 
   const db = await getDb();
-  const [pages, faqs, seo, tracking, adSlots, overlays] = await Promise.all([
+  const [pages, faqs, seo, tracking, ad_slots, overlays] = await Promise.all([
     db.all("SELECT * FROM pages"),
     db.all("SELECT * FROM faqs"),
     db.get("SELECT * FROM seo_settings WHERE id = 1"),
@@ -16,20 +18,14 @@ export async function GET(req: NextRequest) {
     db.all("SELECT * FROM overlay_settings"),
   ]);
 
-  const exportPayload = {
-    export_version: "1.0",
-    generated_at: new Date().toISOString(),
-    pages: pages.map((p) => ({
-      ...p,
-      howto_steps: typeof p.howto_steps === "string" ? JSON.parse(p.howto_steps || "[]") : p.howto_steps,
-      features: typeof p.features === "string" ? JSON.parse(p.features || "[]") : p.features,
-    })),
+  return NextResponse.json({
+    exported_at: new Date().toISOString(),
+    exported_by: user.username,
+    seo: seo || {},
+    tracking: tracking || {},
+    ad_slots,
+    overlays,
+    pages,
     faqs,
-    seo,
-    tracking,
-    ad_slots: adSlots,
-    overlay_settings: overlays,
-  };
-
-  return NextResponse.json(exportPayload);
+  });
 }

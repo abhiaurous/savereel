@@ -22,7 +22,7 @@ export interface AdminUserRecord {
 }
 
 export function hashPassword(password: string): string {
-  return bcrypt.hashSync(password, 10);
+  return bcrypt.hashSync(password, 12);
 }
 
 export function verifyPassword(plain: string, hash: string): boolean {
@@ -34,11 +34,9 @@ export function verifyPassword(plain: string, hash: string): boolean {
 }
 
 export function signAdminToken(username: string): string {
-  return jwt.sign(
-    { sub: username, role: "admin" },
-    JWT_SECRET,
-    { expiresIn: `${SESSION_EXPIRE_HOURS}h` }
-  );
+  return jwt.sign({ sub: username, role: "admin" }, JWT_SECRET, {
+    expiresIn: `${SESSION_EXPIRE_HOURS}h`,
+  });
 }
 
 export function verifyAdminToken(token: string): { sub: string } | null {
@@ -49,7 +47,20 @@ export function verifyAdminToken(token: string): { sub: string } | null {
   }
 }
 
-export async function logAuditEvent(ip: string, user: string, action: string, details: string = "") {
+export function getClientIp(req: NextRequest): string {
+  return (
+    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    req.headers.get("x-real-ip") ||
+    "127.0.0.1"
+  );
+}
+
+export async function logAuditEvent(
+  ip: string,
+  user: string,
+  action: string,
+  details: string = ""
+) {
   try {
     const db = await getDb();
     await db.run(
@@ -79,12 +90,14 @@ export async function authenticateAdmin(
 
   const now = new Date();
 
-  // Check lockout
   if (user.locked_until) {
     const lockedUntilDate = new Date(user.locked_until);
     if (lockedUntilDate > now) {
-      const remainingMin = Math.ceil((lockedUntilDate.getTime() - now.getTime()) / 60000);
-      await logAuditEvent(ip, username, "login_blocked", `Locked until ${user.locked_until}`);
+      const remainingMin = Math.max(
+        1,
+        Math.ceil((lockedUntilDate.getTime() - now.getTime()) / 60000)
+      );
+      await logAuditEvent(ip, username, "login_blocked", `Account locked until ${user.locked_until}`);
       return {
         success: false,
         message: `Account is locked due to too many failed attempts. Try again in ${remainingMin} minute(s).`,
@@ -92,79 +105,64 @@ export async function authenticateAdmin(
     }
   }
 
-  // Verify password
-  const isValid = verifyPassword(pass, user.password_hash);
-
-  if (!isValid) {
-    const newAttempts = user.failed_login_attempts + 1;
-    let lockUntilStr: string | null = null;
-
-    if (newAttempts >= MAX_FAILED_ATTEMPTS) {
-      const lockUntil = new Date(now.getTime() + LOCKOUT_MINUTES * 60000);
-      lockUntilStr = lockUntil.toISOString();
+  if (!verifyPassword(pass, user.password_hash)) {
+    const attempts = (user.failed_login_attempts || 0) + 1;
+    if (attempts >= MAX_FAILED_ATTEMPTS) {
+      const lockUntil = new Date(now.getTime() + LOCKOUT_MINUTES * 60000).toISOString();
       await db.run(
         "UPDATE admin_users SET failed_login_attempts = ?, locked_until = ? WHERE id = ?",
-        [newAttempts, lockUntilStr, user.id]
+        [attempts, lockUntil, user.id]
       );
-      await logAuditEvent(ip, username, "account_locked", `Locked for ${LOCKOUT_MINUTES}m after ${newAttempts} failed attempts`);
+      await logAuditEvent(ip, username, "account_locked", `Locked after ${MAX_FAILED_ATTEMPTS} failed attempts`);
       return {
         success: false,
-        message: `Too many failed attempts. Account locked for ${LOCKOUT_MINUTES} minutes.`,
-      };
-    } else {
-      await db.run(
-        "UPDATE admin_users SET failed_login_attempts = ? WHERE id = ?",
-        [newAttempts, user.id]
-      );
-      await logAuditEvent(ip, username, "login_failed", `Attempt ${newAttempts}/${MAX_FAILED_ATTEMPTS}`);
-      return {
-        success: false,
-        message: `Invalid username or password (${MAX_FAILED_ATTEMPTS - newAttempts} attempts remaining)`,
+        message: `Too many failed login attempts. Account locked for ${LOCKOUT_MINUTES} minutes.`,
       };
     }
+
+    await db.run("UPDATE admin_users SET failed_login_attempts = ? WHERE id = ?", [
+      attempts,
+      user.id,
+    ]);
+    const remaining = MAX_FAILED_ATTEMPTS - attempts;
+    await logAuditEvent(ip, username, "login_failed", `Invalid password (${remaining} attempts left)`);
+    return {
+      success: false,
+      message: `Invalid username or password. ${remaining} attempt(s) remaining.`,
+    };
   }
 
-  // Successful login -> Reset lockout & failed attempts
+  if (!user.is_active) {
+    await logAuditEvent(ip, username, "login_disabled", "Admin account inactive");
+    return { success: false, message: "Admin account is disabled" };
+  }
+
   await db.run(
     "UPDATE admin_users SET failed_login_attempts = 0, locked_until = NULL, last_login = CURRENT_TIMESTAMP WHERE id = ?",
     [user.id]
   );
 
   const token = signAdminToken(user.username);
-  await logAuditEvent(ip, user.username, "login_success", "Admin login successful");
+  await logAuditEvent(ip, user.username, "login_success", "Admin authenticated successfully");
 
-  return {
-    success: true,
-    token,
-    user,
-    message: "Login successful",
-  };
+  return { success: true, token, user, message: "Login successful" };
 }
 
-export async function getAuthenticatedAdmin(req: NextRequest | Request): Promise<AdminUserRecord | null> {
-  let token: string | undefined;
+export async function getAuthenticatedAdmin(req: NextRequest): Promise<AdminUserRecord | null> {
+  let token =
+    req.cookies.get(COOKIE_NAME)?.value || req.cookies.get(FALLBACK_COOKIE_NAME)?.value;
 
-  // 1. Check cookies
-  if ("cookies" in req && typeof (req as any).cookies.get === "function") {
-    token = (req as any).cookies.get(COOKIE_NAME)?.value || (req as any).cookies.get(FALLBACK_COOKIE_NAME)?.value;
-  }
-
-  // 2. Fallback to Authorization header
   if (!token) {
     const authHeader = req.headers.get("authorization");
-    if (authHeader && authHeader.startsWith("Bearer ")) {
-      token = authHeader.substring(7);
+    if (authHeader && authHeader.toLowerCase().startsWith("bearer ")) {
+      token = authHeader.slice(7).trim();
     }
   }
 
-  if (!token) {
-    return null;
-  }
+  if (!token) return null;
 
   const decoded = verifyAdminToken(token);
-  if (!decoded || !decoded.sub) {
-    return null;
-  }
+  if (!decoded || !decoded.sub) return null;
 
   const db = await getDb();
   const user = await db.get<AdminUserRecord>(

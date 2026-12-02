@@ -27,7 +27,7 @@ export default function AdminSettingsPage() {
   const [isExporting, setIsExporting] = useState(false);
   const [notification, setNotification] = useState<{ type: "success" | "error"; message: string } | null>(null);
 
-  const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+  const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
 
   const handlePasswordChange = async (e: React.FormEvent) => {
     e.preventDefault();

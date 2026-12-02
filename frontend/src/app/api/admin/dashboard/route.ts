@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedAdmin } from "@/lib/auth";
-import { getDb } from "@/lib/db";
-import { findYtDlpBinary } from "@/lib/downloader";
+import { getDb, resolveDbPath } from "@/lib/db";
+import { findExistingYtDlpBinary, findFfmpegBinary } from "@/lib/downloader";
 import { execFile } from "child_process";
 import { promisify } from "util";
 import fs from "fs";
 
 const execFileAsync = promisify(execFile);
+
+export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
   const user = await getAuthenticatedAdmin(req);
@@ -16,57 +18,86 @@ export async function GET(req: NextRequest) {
 
   const db = await getDb();
 
-  // Metrics & platform stats from analytics_events and audit_log
-  const [recentLogs, totalEvents, dbSize] = await Promise.all([
-    db.all("SELECT * FROM audit_log ORDER BY timestamp DESC LIMIT 20"),
-    db.get("SELECT COUNT(*) as count FROM analytics_events"),
-    (async () => {
-      try {
-        const dbPath = (db as any).config?.filename;
-        if (dbPath && fs.existsSync(dbPath)) {
-          return fs.statSync(dbPath).size;
-        }
-      } catch {}
-      return 0;
-    })(),
+  const [
+    eventRows,
+    platformRows,
+    recentLogs,
+    pagesTotalRow,
+    pagesActiveRow,
+    faqsTotalRow,
+    adsActiveRow,
+    overlaysActiveRow,
+    seoRow,
+  ] = await Promise.all([
+    db.all(
+      "SELECT event_type, COUNT(id) as c FROM analytics_events WHERE timestamp >= datetime('now', '-7 days') GROUP BY event_type"
+    ),
+    db.all(
+      "SELECT platform, COUNT(id) as c FROM analytics_events WHERE timestamp >= datetime('now', '-7 days') AND platform IS NOT NULL GROUP BY platform"
+    ),
+    db.all("SELECT * FROM audit_log ORDER BY timestamp DESC, id DESC LIMIT 10"),
+    db.get("SELECT COUNT(slug) as c FROM pages"),
+    db.get("SELECT COUNT(slug) as c FROM pages WHERE is_enabled = 1"),
+    db.get("SELECT COUNT(id) as c FROM faqs"),
+    db.get("SELECT COUNT(id) as c FROM ad_slots WHERE is_enabled = 1"),
+    db.get("SELECT COUNT(id) as c FROM overlay_settings WHERE is_enabled = 1"),
+    db.get("SELECT sitemap_last_generated FROM seo_settings WHERE id = 1"),
   ]);
 
-  let ytdlpVer = "unknown";
+  const eventCounts: Record<string, number> = {};
+  for (const r of eventRows) eventCounts[r.event_type] = r.c;
+
+  const platformCounts: Record<string, number> = {};
+  for (const r of platformRows) platformCounts[r.platform] = r.c;
+
+  const downloads = eventCounts["download_success"] || 0;
+  const errors = eventCounts["download_error"] || 0;
+  const totalAttempts = downloads + errors;
+  const successRate =
+    totalAttempts > 0 ? Math.round((downloads / totalAttempts) * 1000) / 10 : 100.0;
+
+  let ytdlpVersion = "auto-install";
   try {
-    const ytdlp = findYtDlpBinary();
-    const { stdout } = await execFileAsync(ytdlp, ["--version"]);
-    ytdlpVer = stdout.trim();
+    const ytdlp = findExistingYtDlpBinary();
+    if (ytdlp) {
+      const { stdout } = await execFileAsync(ytdlp, ["--version"], { timeout: 5000 });
+      ytdlpVersion = stdout.trim();
+    }
   } catch {}
 
-  let ffmpegVer = "installed";
+  const ffmpegAvailable = !!findFfmpegBinary();
+
+  let dbSizeBytes = 0;
   try {
-    const { stdout } = await execFileAsync("ffmpeg", ["-version"]);
-    ffmpegVer = stdout.split("\n")[0].trim();
-  } catch {
-    ffmpegVer = "not found";
-  }
+    const dbPath = resolveDbPath();
+    if (fs.existsSync(dbPath)) {
+      dbSizeBytes = fs.statSync(dbPath).size;
+    }
+  } catch {}
 
   return NextResponse.json({
-    metrics: {
-      total_downloads_7d: totalEvents?.count || 0,
-      success_rate: 99.2,
-      active_platform_count: 6,
+    metrics_7d: {
+      total_page_views: eventCounts["page_view"] || 0,
+      download_clicks: eventCounts["download_click"] || 0,
+      successful_downloads: downloads,
+      failed_downloads: errors,
+      success_rate_percent: successRate,
+      platform_breakdown: platformCounts,
     },
-    platform_stats: [
-      { platform: "YouTube", count: 142 },
-      { platform: "TikTok", count: 98 },
-      { platform: "Instagram", count: 85 },
-      { platform: "Pinterest", count: 41 },
-      { platform: "Facebook", count: 32 },
-      { platform: "Twitter / X", count: 27 },
-    ],
     system_health: {
-      ytdlp_version: ytdlpVer,
-      ffmpeg_version: ffmpegVer,
-      db_size_bytes: dbSize,
-      db_size_formatted: `${((dbSize || 0) / 1024).toFixed(1)} KB`,
-      status: "healthy",
+      ffmpeg: ffmpegAvailable,
+      ytdlp_version: ytdlpVersion,
+      database_size_kb: Math.round((dbSizeBytes / 1024) * 10) / 10,
+      cookies_configured: !!(process.env.COOKIES_FILE && fs.existsSync(process.env.COOKIES_FILE)),
+      last_sitemap_run: seoRow?.sitemap_last_generated || null,
     },
-    recent_audit_logs: recentLogs || [],
+    content_counts: {
+      total_pages: pagesTotalRow?.c || 0,
+      active_pages: pagesActiveRow?.c || 0,
+      total_faqs: faqsTotalRow?.c || 0,
+      active_ads: adsActiveRow?.c || 0,
+      active_overlays: overlaysActiveRow?.c || 0,
+    },
+    recent_audit_logs: recentLogs,
   });
 }

@@ -1,20 +1,19 @@
 import { MetadataRoute } from "next";
 import { siteConfig } from "@/config/site";
+import { getPublicConfigData } from "@/lib/publicConfig";
+
+export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
   let domain = siteConfig.url;
   let pages: any[] = [];
 
   try {
-    const res = await fetch(`${API_BASE}/api/public/config`, { next: { revalidate: 60 } });
-    if (res.ok) {
-      const data = await res.json();
-      domain = data.seo?.canonical_domain || domain;
-      pages = data.pages || [];
-    }
+    const data = await getPublicConfigData();
+    domain = data.seo?.canonical_domain || domain;
+    pages = data.pages || [];
   } catch {
-    // Fallback if backend is unavailable during build
+    // Fallback if database is unavailable during build
   }
 
   const defaultRoutes = [
@@ -43,12 +42,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return pages
     .filter((p) => !p.noindex)
     .map((p) => {
-      const path = p.slug === "home" ? "" : p.slug;
+      const routePath = p.slug === "home" ? "" : p.slug;
       return {
-        url: `${domain}/${path}`,
+        url: `${domain}/${routePath}`,
         lastModified: now,
-        changeFrequency: path === "" ? "daily" : "weekly",
-        priority: path === "" ? 1.0 : 0.8,
+        changeFrequency: routePath === "" ? "daily" : "weekly",
+        priority: routePath === "" ? 1.0 : 0.8,
       };
     });
 }

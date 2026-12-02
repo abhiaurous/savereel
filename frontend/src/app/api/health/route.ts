@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
-import { findYtDlpBinary } from "@/lib/downloader";
+import { ensureYtDlpBinary, findFfmpegBinary } from "@/lib/downloader";
 import { execFile } from "child_process";
 import { promisify } from "util";
 
 const execFileAsync = promisify(execFile);
+
+export const dynamic = "force-dynamic";
 
 export async function GET() {
   let dbOk = false;
@@ -16,30 +18,33 @@ export async function GET() {
     const db = await getDb();
     const row = await db.get("SELECT COUNT(*) as count FROM admin_users");
     dbOk = !!row;
-  } catch (e) {
+  } catch {
     dbOk = false;
   }
 
   try {
-    const ytdlp = findYtDlpBinary();
-    const { stdout } = await execFileAsync(ytdlp, ["--version"]);
+    const ytdlp = await ensureYtDlpBinary();
+    const { stdout } = await execFileAsync(ytdlp, ["--version"], { timeout: 10000 });
     ytdlpOk = true;
     ytdlpVersion = stdout.trim();
-  } catch (e) {
+  } catch {
     ytdlpOk = false;
   }
 
   try {
-    await execFileAsync("ffmpeg", ["-version"]);
-    ffmpegOk = true;
-  } catch (e) {
+    const ffmpeg = findFfmpegBinary();
+    if (ffmpeg) {
+      await execFileAsync(ffmpeg, ["-version"], { timeout: 5000 });
+      ffmpegOk = true;
+    }
+  } catch {
     ffmpegOk = false;
   }
 
   return NextResponse.json({
     status: dbOk && ytdlpOk ? "ok" : "degraded",
     app: "SaveReel.pro",
-    runtime: "Node.js (Next.js 14)",
+    runtime: "Node.js (Next.js 14 Full-Stack)",
     database: dbOk,
     ytdlp: ytdlpOk,
     ytdlp_version: ytdlpVersion,

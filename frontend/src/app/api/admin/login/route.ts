@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { authenticateAdmin, COOKIE_NAME } from "@/lib/auth";
+import { authenticateAdmin, COOKIE_NAME, getClientIp } from "@/lib/auth";
+
+export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   try {
@@ -14,14 +16,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const ip = req.headers.get("x-forwarded-for") || req.headers.get("x-real-ip") || "127.0.0.1";
+    const ip = getClientIp(req);
     const result = await authenticateAdmin(username, password, ip);
 
     if (!result.success || !result.token) {
-      return NextResponse.json(
-        { detail: result.message },
-        { status: 401 }
-      );
+      return NextResponse.json({ detail: result.message }, { status: 401 });
     }
 
     const res = NextResponse.json({
@@ -31,6 +30,9 @@ export async function POST(req: NextRequest) {
       token: result.token,
     });
 
+    const isHttps =
+      req.headers.get("x-forwarded-proto") === "https" || req.url.startsWith("https://");
+
     res.cookies.set({
       name: COOKIE_NAME,
       value: result.token,
@@ -38,14 +40,14 @@ export async function POST(req: NextRequest) {
       path: "/",
       maxAge: 24 * 3600,
       sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
+      secure: isHttps,
     });
 
     return res;
   } catch (error: any) {
     console.error("Admin login error:", error);
     return NextResponse.json(
-      { detail: error.message || "Internal server error" },
+      { detail: error?.message || "Internal server error" },
       { status: 500 }
     );
   }

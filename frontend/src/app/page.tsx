@@ -47,7 +47,7 @@ export default function HomePage() {
   useEffect(() => {
     const fetchFaqs = async () => {
       try {
-        const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+        const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
         const res = await fetch(`${API_BASE}/api/public/config`);
         if (res.ok) {
           const data = await res.json();

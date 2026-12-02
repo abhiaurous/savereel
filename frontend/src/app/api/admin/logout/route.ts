@@ -1,12 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAuthenticatedAdmin, COOKIE_NAME, FALLBACK_COOKIE_NAME, logAuditEvent } from "@/lib/auth";
+import {
+  COOKIE_NAME,
+  FALLBACK_COOKIE_NAME,
+  getAuthenticatedAdmin,
+  getClientIp,
+  logAuditEvent,
+} from "@/lib/auth";
+
+export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   const user = await getAuthenticatedAdmin(req);
-  const ip = req.headers.get("x-forwarded-for") || req.headers.get("x-real-ip") || "127.0.0.1";
-
   if (user) {
-    await logAuditEvent(ip, user.username, "logout", "Admin logged out");
+    await logAuditEvent(getClientIp(req), user.username, "logout", "Admin logged out");
   }
 
   const res = NextResponse.json({ status: "ok", message: "Logged out successfully" });

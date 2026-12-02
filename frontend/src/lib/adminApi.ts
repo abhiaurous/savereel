@@ -1,4 +1,4 @@
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
 
 export async function adminFetch(endpoint: string, options: RequestInit = {}) {
   const headers = new Headers(options.headers || {});
@@ -6,9 +6,10 @@ export async function adminFetch(endpoint: string, options: RequestInit = {}) {
     headers.set("Content-Type", "application/json");
   }
 
-  // Get token from localStorage as fallback for environments without cross-site cookie relay
   if (typeof window !== "undefined") {
-    const token = localStorage.getItem("savereel_admin_token") || localStorage.getItem("mediasaver_admin_token");
+    const token =
+      localStorage.getItem("savereel_admin_token") ||
+      localStorage.getItem("mediasaver_admin_token");
     if (token && !headers.has("Authorization")) {
       headers.set("Authorization", `Bearer ${token}`);
     }
@@ -17,7 +18,7 @@ export async function adminFetch(endpoint: string, options: RequestInit = {}) {
   const res = await fetch(`${API_BASE}${endpoint}`, {
     ...options,
     headers,
-    credentials: "include", // sends HttpOnly session cookies
+    credentials: "include",
   });
 
   if (res.status === 401) {
