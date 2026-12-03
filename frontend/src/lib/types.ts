@@ -17,9 +17,11 @@ export interface MediaInfo {
   title: string;
   thumbnail: string | null;
   duration: number | null;
+  duration_formatted?: string;
   uploader: string;
   formats: FormatOption[];
   url: string;
+  original_url?: string;
   cookies_token?: string;
 }
 

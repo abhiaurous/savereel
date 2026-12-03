@@ -25,9 +25,8 @@ export default function AdminSettingsPage() {
   const [importJson, setImportJson] = useState("");
   const [isImporting, setIsImporting] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [isBackingUp, setIsBackingUp] = useState(false);
   const [notification, setNotification] = useState<{ type: "success" | "error"; message: string } | null>(null);
-
-  const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
 
   const handlePasswordChange = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -87,6 +86,29 @@ export default function AdminSettingsPage() {
     }
   };
 
+  const handleBackupDownload = async () => {
+    setIsBackingUp(true);
+    setNotification(null);
+    try {
+      const res = await adminFetch("/api/admin/settings/backup");
+      if (!res.ok) throw new Error("Failed to download database backup");
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `savereel_backup_${new Date().toISOString().split("T")[0]}.db`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      setNotification({ type: "success", message: "SQLite database backup downloaded!" });
+    } catch (err: any) {
+      setNotification({ type: "error", message: err.message });
+    } finally {
+      setIsBackingUp(false);
+    }
+  };
+
   const handleImport = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!importJson.trim()) return;
@@ -119,8 +141,8 @@ export default function AdminSettingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-black tracking-tight text-white">Security & Maintenance</h1>
-        <p className="text-xs sm:text-sm text-zinc-400 mt-1">
+        <h1 className="text-2xl font-black tracking-tight text-text">Security & Maintenance</h1>
+        <p className="text-xs sm:text-sm text-muted mt-1">
           Manage administrator passwords, export/import JSON configurations, and create database backups.
         </p>
       </div>
@@ -129,57 +151,57 @@ export default function AdminSettingsPage() {
         <div
           className={`p-4 rounded-2xl flex items-center justify-between text-xs font-semibold ${
             notification.type === "success"
-              ? "bg-emerald-950/40 text-emerald-300 border border-emerald-800/50"
-              : "bg-red-950/40 text-red-300 border border-red-800/50"
+              ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
+              : "bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20"
           }`}
         >
           <span>{notification.message}</span>
-          <button onClick={() => setNotification(null)} className="text-zinc-400 hover:text-white">
+          <button onClick={() => setNotification(null)} className="text-muted hover:text-text">
             <X className="w-4 h-4" />
           </button>
         </div>
       )}
 
       {/* Change Password Card */}
-      <div className="p-6 rounded-3xl bg-zinc-900 border border-zinc-800 space-y-4">
-        <h2 className="text-base font-bold text-white flex items-center gap-2">
+      <div className="p-6 rounded-3xl bg-surface border border-border space-y-4">
+        <h2 className="text-base font-bold text-text flex items-center gap-2">
           <Lock className="w-4 h-4 text-indigo-400" />
           <span>Change Administrator Password</span>
         </h2>
-        <p className="text-xs text-zinc-400">
+        <p className="text-xs text-muted">
           Passwords must be at least 8 characters long and are salted and hashed using bcrypt.
         </p>
 
         <form onSubmit={handlePasswordChange} className="space-y-4 max-w-md">
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-zinc-300">Current Password</label>
+            <label className="text-xs font-semibold text-text">Current Password</label>
             <input
               type="password"
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-800 border border-zinc-700 text-sm text-white focus:outline-none focus:border-indigo-500"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-bg border border-border text-sm text-text focus:outline-none focus:border-indigo-500"
               required
             />
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-zinc-300">New Password (Min 8 Characters)</label>
+            <label className="text-xs font-semibold text-text">New Password (Min 8 Characters)</label>
             <input
               type="password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-800 border border-zinc-700 text-sm text-white focus:outline-none focus:border-indigo-500"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-bg border border-border text-sm text-text focus:outline-none focus:border-indigo-500"
               required
             />
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-zinc-300">Confirm New Password</label>
+            <label className="text-xs font-semibold text-text">Confirm New Password</label>
             <input
               type="password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-800 border border-zinc-700 text-sm text-white focus:outline-none focus:border-indigo-500"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-bg border border-border text-sm text-text focus:outline-none focus:border-indigo-500"
               required
             />
           </div>
@@ -198,37 +220,37 @@ export default function AdminSettingsPage() {
       {/* Database Backup & Export Card */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Full SQLite DB Backup */}
-        <div className="p-6 rounded-3xl bg-zinc-900 border border-zinc-800 space-y-4 flex flex-col justify-between">
+        <div className="p-6 rounded-3xl bg-surface border border-border space-y-4 flex flex-col justify-between">
           <div className="space-y-2">
-            <h2 className="text-base font-bold text-white flex items-center gap-2">
+            <h2 className="text-base font-bold text-text flex items-center gap-2">
               <Database className="w-4 h-4 text-violet-400" />
               <span>Full Database Backup (.db)</span>
             </h2>
-            <p className="text-xs text-zinc-400 leading-relaxed">
+            <p className="text-xs text-muted leading-relaxed">
               Download the complete self-contained SQLite binary database file containing all pages, FAQs, audit logs,
               and tracking configurations.
             </p>
           </div>
 
-          <a
-            href={`${API_BASE}/api/admin/settings/backup`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="w-full py-2.5 px-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-white transition-colors flex items-center justify-center gap-2"
+          <button
+            type="button"
+            onClick={handleBackupDownload}
+            disabled={isBackingUp}
+            className="w-full py-2.5 px-4 rounded-xl bg-bg hover:bg-border/40 border border-border text-xs font-semibold text-text transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
           >
-            <FileDown className="w-4 h-4" />
+            {isBackingUp ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileDown className="w-4 h-4" />}
             <span>Download SQLite Database Backup</span>
-          </a>
+          </button>
         </div>
 
         {/* JSON Export */}
-        <div className="p-6 rounded-3xl bg-zinc-900 border border-zinc-800 space-y-4 flex flex-col justify-between">
+        <div className="p-6 rounded-3xl bg-surface border border-border space-y-4 flex flex-col justify-between">
           <div className="space-y-2">
-            <h2 className="text-base font-bold text-white flex items-center gap-2">
+            <h2 className="text-base font-bold text-text flex items-center gap-2">
               <Download className="w-4 h-4 text-indigo-400" />
               <span>Configuration Export (JSON)</span>
             </h2>
-            <p className="text-xs text-zinc-400 leading-relaxed">
+            <p className="text-xs text-muted leading-relaxed">
               Export all page copy, FAQs, SEO templates, and monetization parameters as a portable JSON document.
             </p>
           </div>
@@ -236,7 +258,7 @@ export default function AdminSettingsPage() {
           <button
             onClick={handleExport}
             disabled={isExporting}
-            className="w-full py-2.5 px-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-white transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+            className="w-full py-2.5 px-4 rounded-xl bg-bg hover:bg-border/40 text-xs font-semibold text-text transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
           >
             {isExporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
             <span>Export Settings JSON</span>
@@ -245,12 +267,12 @@ export default function AdminSettingsPage() {
       </div>
 
       {/* JSON Import Card */}
-      <div className="p-6 rounded-3xl bg-zinc-900 border border-zinc-800 space-y-4">
-        <h2 className="text-base font-bold text-white flex items-center gap-2">
+      <div className="p-6 rounded-3xl bg-surface border border-border space-y-4">
+        <h2 className="text-base font-bold text-text flex items-center gap-2">
           <Upload className="w-4 h-4 text-emerald-400" />
           <span>Import Configuration JSON</span>
         </h2>
-        <p className="text-xs text-zinc-400">
+        <p className="text-xs text-muted">
           Paste previously exported JSON settings to bulk-restore or synchronize configuration settings across environments.
         </p>
 
@@ -260,7 +282,7 @@ export default function AdminSettingsPage() {
             value={importJson}
             onChange={(e) => setImportJson(e.target.value)}
             placeholder='{ "seo": { "site_name": "SaveReel.pro", ... } }'
-            className="w-full p-4 rounded-2xl bg-zinc-950 border border-zinc-800 font-mono text-xs text-zinc-200 focus:outline-none focus:border-indigo-500 leading-relaxed"
+            className="w-full p-4 rounded-2xl bg-bg border border-border font-mono text-xs text-text focus:outline-none focus:border-indigo-500 leading-relaxed"
             required
           />
 

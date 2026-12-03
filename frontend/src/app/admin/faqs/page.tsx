@@ -132,8 +132,8 @@ export default function AdminFAQManager() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black tracking-tight text-white">FAQ Manager</h1>
-          <p className="text-xs sm:text-sm text-zinc-400 mt-1">
+          <h1 className="text-2xl font-black tracking-tight text-text">FAQ Manager</h1>
+          <p className="text-xs sm:text-sm text-muted mt-1">
             Create, edit, and reorder accordion FAQs for rich snippets and schema markup.
           </p>
         </div>
@@ -163,12 +163,12 @@ export default function AdminFAQManager() {
         <div
           className={`p-4 rounded-2xl flex items-center justify-between text-xs font-semibold ${
             notification.type === "success"
-              ? "bg-emerald-950/40 text-emerald-300 border border-emerald-800/50"
-              : "bg-red-950/40 text-red-300 border border-red-800/50"
+              ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
+              : "bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20"
           }`}
         >
           <span>{notification.message}</span>
-          <button onClick={() => setNotification(null)} className="text-zinc-400 hover:text-white">
+          <button onClick={() => setNotification(null)} className="text-muted hover:text-text">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -194,7 +194,7 @@ export default function AdminFAQManager() {
             className={`px-3 py-1.5 rounded-xl font-semibold whitespace-nowrap transition-colors ${
               selectedFilter === tab.value
                 ? "bg-indigo-600 text-white shadow-sm"
-                : "bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-zinc-200"
+                : "bg-surface border border-border text-muted hover:text-text"
             }`}
           >
             {tab.label}
@@ -204,12 +204,12 @@ export default function AdminFAQManager() {
 
       {/* FAQs List */}
       {isLoading ? (
-        <div className="flex items-center justify-center py-20 text-zinc-400 gap-3">
+        <div className="flex items-center justify-center py-20 text-muted gap-3">
           <Loader2 className="w-5 h-5 animate-spin text-indigo-500" />
           <span className="text-sm">Loading FAQs...</span>
         </div>
       ) : filteredFaqs.length === 0 ? (
-        <div className="p-12 text-center rounded-3xl bg-zinc-900 border border-zinc-800 text-zinc-500 text-sm">
+        <div className="p-12 text-center rounded-3xl bg-surface border border-border text-muted text-sm">
           No FAQs found for this filter.
         </div>
       ) : (
@@ -217,23 +217,23 @@ export default function AdminFAQManager() {
           {filteredFaqs.map((faq, index) => (
             <div
               key={faq.id}
-              className="p-5 rounded-2xl bg-zinc-900 border border-zinc-800 hover:border-zinc-700 transition-all flex flex-col sm:flex-row sm:items-start justify-between gap-4"
+              className="p-5 rounded-2xl bg-surface border border-border hover:border-border transition-all flex flex-col sm:flex-row sm:items-start justify-between gap-4"
             >
               <div className="space-y-2 flex-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-bold text-white block">{faq.question}</span>
+                  <span className="text-xs font-bold text-text block">{faq.question}</span>
                   {faq.is_global && (
                     <span className="px-2 py-0.2 rounded-full text-[10px] font-semibold bg-violet-950/60 text-violet-400 border border-violet-800/50 flex items-center gap-1">
                       <Globe className="w-2.5 h-2.5" /> Global
                     </span>
                   )}
                   {faq.page_slug && (
-                    <span className="px-2 py-0.2 rounded-full text-[10px] font-mono bg-zinc-800 text-zinc-400">
+                    <span className="px-2 py-0.2 rounded-full text-[10px] font-mono bg-bg text-muted">
                       /{faq.page_slug}
                     </span>
                   )}
                 </div>
-                <p className="text-xs text-zinc-400 leading-relaxed">{faq.answer}</p>
+                <p className="text-xs text-muted leading-relaxed">{faq.answer}</p>
               </div>
 
               {/* Action Buttons */}
@@ -241,7 +241,7 @@ export default function AdminFAQManager() {
                 <button
                   onClick={() => handleMove(index, "up")}
                   disabled={index === 0}
-                  className="p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white disabled:opacity-30"
+                  className="p-1.5 rounded-lg bg-bg hover:bg-border/40 text-muted hover:text-text disabled:opacity-30"
                   title="Move Up"
                 >
                   <ArrowUp className="w-3.5 h-3.5" />
@@ -249,7 +249,7 @@ export default function AdminFAQManager() {
                 <button
                   onClick={() => handleMove(index, "down")}
                   disabled={index === filteredFaqs.length - 1}
-                  className="p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white disabled:opacity-30"
+                  className="p-1.5 rounded-lg bg-bg hover:bg-border/40 text-muted hover:text-text disabled:opacity-30"
                   title="Move Down"
                 >
                   <ArrowDown className="w-3.5 h-3.5" />
@@ -259,14 +259,14 @@ export default function AdminFAQManager() {
                     setEditingFaq({ ...faq });
                     setIsCreating(false);
                   }}
-                  className="p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white ml-2"
+                  className="p-1.5 rounded-lg bg-bg hover:bg-border/40 text-muted hover:text-text ml-2"
                   title="Edit FAQ"
                 >
                   <Edit className="w-3.5 h-3.5" />
                 </button>
                 <button
                   onClick={() => handleDelete(faq.id)}
-                  className="p-1.5 rounded-lg bg-zinc-800 hover:bg-red-950/80 text-zinc-400 hover:text-red-400"
+                  className="p-1.5 rounded-lg bg-bg hover:bg-red-950/80 text-muted hover:text-red-400"
                   title="Delete FAQ"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -280,14 +280,14 @@ export default function AdminFAQManager() {
       {/* Edit/Create Modal */}
       {editingFaq && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-2xl rounded-3xl bg-zinc-900 border border-zinc-800 p-6 space-y-6 shadow-2xl animate-in fade-in zoom-in-95">
-            <div className="flex items-center justify-between pb-4 border-b border-zinc-800">
-              <h2 className="text-lg font-bold text-white">
+          <div className="w-full max-w-2xl rounded-3xl bg-surface border border-border p-6 space-y-6 shadow-2xl animate-in fade-in zoom-in-95">
+            <div className="flex items-center justify-between pb-4 border-b border-border">
+              <h2 className="text-lg font-bold text-text">
                 {isCreating ? "Add New FAQ" : `Edit FAQ #${editingFaq.id}`}
               </h2>
               <button
                 onClick={() => setEditingFaq(null)}
-                className="p-1.5 rounded-xl bg-zinc-800 text-zinc-400 hover:text-white"
+                className="p-1.5 rounded-xl bg-bg text-muted hover:text-text"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -295,51 +295,51 @@ export default function AdminFAQManager() {
 
             <form onSubmit={handleSaveFaq} className="space-y-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-zinc-300">Question</label>
+                <label className="text-xs font-semibold text-text">Question</label>
                 <input
                   type="text"
                   value={editingFaq.question}
                   onChange={(e) => setEditingFaq({ ...editingFaq, question: e.target.value })}
                   placeholder="e.g., How do I download 1080p videos with audio?"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-800 border border-zinc-700 text-sm text-white focus:outline-none focus:border-indigo-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-bg border border-border text-sm text-text focus:outline-none focus:border-indigo-500"
                   required
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-zinc-300">Answer</label>
+                <label className="text-xs font-semibold text-text">Answer</label>
                 <textarea
                   rows={4}
                   value={editingFaq.answer}
                   onChange={(e) => setEditingFaq({ ...editingFaq, answer: e.target.value })}
                   placeholder="Provide a comprehensive and clear explanation..."
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-800 border border-zinc-700 text-sm text-white focus:outline-none focus:border-indigo-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-bg border border-border text-sm text-text focus:outline-none focus:border-indigo-500"
                   required
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-zinc-300">Target Page Slug (Optional)</label>
+                <label className="text-xs font-semibold text-text">Target Page Slug (Optional)</label>
                 <input
                   type="text"
                   value={editingFaq.page_slug || ""}
                   onChange={(e) => setEditingFaq({ ...editingFaq, page_slug: e.target.value.trim() || null })}
                   placeholder="e.g. youtube-video-downloader (or leave empty for global)"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-800 border border-zinc-700 text-sm text-white focus:outline-none focus:border-indigo-500 font-mono text-xs"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-bg border border-border text-sm text-text focus:outline-none focus:border-indigo-500 font-mono text-xs"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-4 p-4 rounded-2xl bg-zinc-800/40 border border-zinc-800">
+              <div className="grid grid-cols-2 gap-4 p-4 rounded-2xl bg-bg/40 border border-border">
                 <label className="flex items-center gap-3 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={editingFaq.is_global}
                     onChange={(e) => setEditingFaq({ ...editingFaq, is_global: e.target.checked })}
-                    className="w-4 h-4 rounded text-indigo-600 focus:ring-0 bg-zinc-800 border-zinc-700"
+                    className="w-4 h-4 rounded text-indigo-600 focus:ring-0 bg-bg border-border"
                   />
                   <div>
-                    <span className="text-xs font-semibold text-white block">Global FAQ</span>
-                    <span className="text-[11px] text-zinc-500 block">Display across all public pages</span>
+                    <span className="text-xs font-semibold text-text block">Global FAQ</span>
+                    <span className="text-[11px] text-muted block">Display across all public pages</span>
                   </div>
                 </label>
 
@@ -348,20 +348,20 @@ export default function AdminFAQManager() {
                     type="checkbox"
                     checked={editingFaq.is_enabled}
                     onChange={(e) => setEditingFaq({ ...editingFaq, is_enabled: e.target.checked })}
-                    className="w-4 h-4 rounded text-indigo-600 focus:ring-0 bg-zinc-800 border-zinc-700"
+                    className="w-4 h-4 rounded text-indigo-600 focus:ring-0 bg-bg border-border"
                   />
                   <div>
-                    <span className="text-xs font-semibold text-white block">Active</span>
-                    <span className="text-[11px] text-zinc-500 block">Render on public site</span>
+                    <span className="text-xs font-semibold text-text block">Active</span>
+                    <span className="text-[11px] text-muted block">Render on public site</span>
                   </div>
                 </label>
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-zinc-800">
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-border">
                 <button
                   type="button"
                   onClick={() => setEditingFaq(null)}
-                  className="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-300 transition-colors"
+                  className="px-4 py-2.5 rounded-xl bg-bg hover:bg-border/40 text-xs font-semibold text-text transition-colors"
                 >
                   Cancel
                 </button>

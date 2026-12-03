@@ -77,7 +77,7 @@ export default function AdminIndexingPage() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-20 text-zinc-400 gap-3">
+      <div className="flex items-center justify-center py-20 text-muted gap-3">
         <Loader2 className="w-5 h-5 animate-spin text-indigo-500" />
         <span className="text-sm">Loading indexing tools...</span>
       </div>
@@ -87,8 +87,8 @@ export default function AdminIndexingPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-black tracking-tight text-white">Search Indexing & Protocols</h1>
-        <p className="text-xs sm:text-sm text-zinc-400 mt-1">
+        <h1 className="text-2xl font-black tracking-tight text-text">Search Indexing & Protocols</h1>
+        <p className="text-xs sm:text-sm text-muted mt-1">
           Accelerate search discovery on Google, Bing, Yandex, and Seznam via Google Search Console and IndexNow.
         </p>
       </div>
@@ -97,24 +97,24 @@ export default function AdminIndexingPage() {
         <div
           className={`p-4 rounded-2xl flex items-center justify-between text-xs font-semibold ${
             resultMessage.type === "success"
-              ? "bg-emerald-950/40 text-emerald-300 border border-emerald-800/50"
-              : "bg-amber-950/40 text-amber-300 border border-amber-800/50"
+              ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
+              : "bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20"
           }`}
         >
           <span>{resultMessage.text}</span>
-          <button onClick={() => setResultMessage(null)} className="text-zinc-400 hover:text-white">
+          <button onClick={() => setResultMessage(null)} className="text-muted hover:text-text">
             ✕
           </button>
         </div>
       )}
 
       {/* IndexNow Section */}
-      <div className="p-6 rounded-3xl bg-zinc-900 border border-zinc-800 space-y-6">
+      <div className="p-6 rounded-3xl bg-surface border border-border space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <span className="text-xs font-bold uppercase tracking-wider text-indigo-400 block">Instant Crawling</span>
-            <h2 className="text-lg font-bold text-white">IndexNow Integration (Bing, Yandex, Seznam)</h2>
-            <p className="text-xs text-zinc-400">
+            <h2 className="text-lg font-bold text-text">IndexNow Integration (Bing, Yandex, Seznam)</h2>
+            <p className="text-xs text-muted">
               IndexNow instantly notifies search engines whenever URLs or content are updated on your website.
             </p>
           </div>
@@ -123,7 +123,7 @@ export default function AdminIndexingPage() {
             <button
               onClick={handleGenerateKey}
               disabled={isGenerating}
-              className="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-200 transition-colors inline-flex items-center gap-1.5 disabled:opacity-50"
+              className="px-3.5 py-2 rounded-xl bg-bg hover:bg-border/40 text-xs font-semibold text-text transition-colors inline-flex items-center gap-1.5 disabled:opacity-50"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isGenerating ? "animate-spin" : ""}`} />
               <span>Generate New Key</span>
@@ -141,16 +141,16 @@ export default function AdminIndexingPage() {
         </div>
 
         {/* Key Display */}
-        <div className="p-4 rounded-2xl bg-zinc-950 border border-zinc-800 space-y-3">
+        <div className="p-4 rounded-2xl bg-bg border border-border space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-zinc-400">Current IndexNow Key</span>
+            <span className="text-xs font-semibold text-muted">Current IndexNow Key</span>
             <div className="flex items-center gap-2">
-              <code className="text-xs font-mono text-indigo-400 bg-zinc-900 px-2 py-1 rounded border border-zinc-800">
+              <code className="text-xs font-mono text-indigo-400 bg-surface px-2 py-1 rounded border border-border">
                 {indexnowKey}
               </code>
               <button
                 onClick={() => copyToClipboard(indexnowKey)}
-                className="p-1.5 rounded-lg bg-zinc-800 text-zinc-400 hover:text-white"
+                className="p-1.5 rounded-lg bg-bg text-muted hover:text-text"
                 title="Copy Key"
               >
                 {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
@@ -158,40 +158,40 @@ export default function AdminIndexingPage() {
             </div>
           </div>
 
-          <div className="pt-2 border-t border-zinc-800/80 flex items-center justify-between text-xs text-zinc-500">
+          <div className="pt-2 border-t border-border/80 flex items-center justify-between text-xs text-muted">
             <span>Hosted Key Verification File:</span>
-            <span className="font-mono text-zinc-400">{keyLocation}</span>
+            <span className="font-mono text-muted">{keyLocation}</span>
           </div>
         </div>
       </div>
 
       {/* Google Search Console Guide */}
-      <div className="p-6 rounded-3xl bg-zinc-900 border border-zinc-800 space-y-4">
+      <div className="p-6 rounded-3xl bg-surface border border-border space-y-4">
         <div className="flex items-center justify-between">
           <div className="space-y-1">
             <span className="text-xs font-bold uppercase tracking-wider text-emerald-400 block">Google Search</span>
-            <h2 className="text-lg font-bold text-white">Google Search Console Setup Guide</h2>
+            <h2 className="text-lg font-bold text-text">Google Search Console Setup Guide</h2>
           </div>
           <a
             href="https://search.google.com/search-console"
             target="_blank"
             rel="noopener noreferrer"
-            className="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-300 transition-colors inline-flex items-center gap-1.5"
+            className="px-3.5 py-2 rounded-xl bg-bg hover:bg-border/40 text-xs font-semibold text-text transition-colors inline-flex items-center gap-1.5"
           >
             <span>Open Search Console</span>
             <ExternalLink className="w-3.5 h-3.5" />
           </a>
         </div>
 
-        <div className="p-5 rounded-2xl bg-zinc-950 border border-zinc-800 space-y-3">
-          <p className="text-xs text-zinc-300 leading-relaxed">
+        <div className="p-5 rounded-2xl bg-bg border border-border space-y-3">
+          <p className="text-xs text-text leading-relaxed">
             Google Indexing API only accepts JobPosting and BroadcastEvent metadata. For general media downloader
             websites, Google indexes URLs exclusively through <strong>Google Search Console sitemap submission</strong>.
           </p>
 
           <div className="space-y-2 pt-2">
             {instructions.map((step, idx) => (
-              <div key={idx} className="flex items-start gap-2.5 text-xs text-zinc-400">
+              <div key={idx} className="flex items-start gap-2.5 text-xs text-muted">
                 <span className="w-5 h-5 rounded-full bg-indigo-600/20 text-indigo-400 flex items-center justify-center shrink-0 font-bold text-[10px]">
                   {idx + 1}
                 </span>

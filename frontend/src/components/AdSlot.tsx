@@ -61,9 +61,12 @@ export function AdSlot({ id, className = "" }: AdSlotProps) {
   return (
     <aside
       aria-label="Advertisement"
-      className={`w-full flex items-center justify-center my-6 overflow-hidden ${className}`}
+      className={`w-full flex flex-col items-center justify-center my-6 overflow-hidden rounded-card border border-border/60 bg-surface/50 p-2 ${className}`}
       style={{ minHeight: `${minHeight}px` }}
     >
+      <span className="text-[10px] uppercase tracking-wider text-muted mb-1 select-none">
+        Advertisement
+      </span>
       <div
         className="w-full h-full flex items-center justify-center"
         dangerouslySetInnerHTML={{ __html: slotConfig.code_snippet }}

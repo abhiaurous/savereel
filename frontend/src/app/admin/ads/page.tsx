@@ -97,7 +97,7 @@ export default function AdminAdsManager() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-20 text-zinc-400 gap-3">
+      <div className="flex items-center justify-center py-20 text-muted gap-3">
         <Loader2 className="w-5 h-5 animate-spin text-indigo-500" />
         <span className="text-sm">Loading ad slots...</span>
       </div>
@@ -108,21 +108,21 @@ export default function AdminAdsManager() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black tracking-tight text-white">Ad Slots & Monetization</h1>
-          <p className="text-xs sm:text-sm text-zinc-400 mt-1">
+          <h1 className="text-2xl font-black tracking-tight text-text">Ad Slots & Monetization</h1>
+          <p className="text-xs sm:text-sm text-muted mt-1">
             Manage banner placements, device targeting, and layout shift (CLS) reservation heights.
           </p>
         </div>
 
         {/* Master ON/OFF Switch */}
-        <div className="flex items-center gap-3 p-2 px-3 rounded-2xl bg-zinc-900 border border-zinc-800 w-fit">
-          <span className="text-xs font-semibold text-zinc-300">Master Ads Switch:</span>
+        <div className="flex items-center gap-3 p-2 px-3 rounded-2xl bg-surface border border-border w-fit">
+          <span className="text-xs font-semibold text-text">Master Ads Switch:</span>
           <button
             onClick={handleMasterToggle}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
               masterSwitch
                 ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/30"
-                : "bg-zinc-800 text-zinc-400 hover:text-white"
+                : "bg-bg text-muted hover:text-text"
             }`}
           >
             <Power className="w-3.5 h-3.5" />
@@ -135,12 +135,12 @@ export default function AdminAdsManager() {
         <div
           className={`p-4 rounded-2xl flex items-center justify-between text-xs font-semibold ${
             notification.type === "success"
-              ? "bg-emerald-950/40 text-emerald-300 border border-emerald-800/50"
-              : "bg-red-950/40 text-red-300 border border-red-800/50"
+              ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
+              : "bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20"
           }`}
         >
           <span>{notification.message}</span>
-          <button onClick={() => setNotification(null)} className="text-zinc-400 hover:text-white">
+          <button onClick={() => setNotification(null)} className="text-muted hover:text-text">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -161,7 +161,7 @@ export default function AdminAdsManager() {
         {slots.map((slot) => (
           <div
             key={slot.id}
-            className="p-6 rounded-3xl bg-zinc-900 border border-zinc-800 space-y-4 flex flex-col justify-between"
+            className="p-6 rounded-3xl bg-surface border border-border space-y-4 flex flex-col justify-between"
           >
             <div className="space-y-3">
               <div className="flex items-center justify-between">
@@ -172,7 +172,7 @@ export default function AdminAdsManager() {
                   className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                     slot.is_enabled
                       ? "bg-emerald-950/60 text-emerald-400 border border-emerald-800/50"
-                      : "bg-zinc-800 text-zinc-500"
+                      : "bg-bg text-muted"
                   }`}
                 >
                   {slot.is_enabled ? "Active" : "Disabled"}
@@ -180,8 +180,8 @@ export default function AdminAdsManager() {
               </div>
 
               <div>
-                <h3 className="text-base font-bold text-white">{slot.name}</h3>
-                <div className="flex items-center gap-3 text-xs text-zinc-400 mt-1">
+                <h3 className="text-base font-bold text-text">{slot.name}</h3>
+                <div className="flex items-center gap-3 text-xs text-muted mt-1">
                   <span>Target: {slot.device_targeting}</span>
                   <span>•</span>
                   <span>Min Height: {slot.min_height_px}px</span>
@@ -189,14 +189,14 @@ export default function AdminAdsManager() {
               </div>
 
               {/* Code preview snippet */}
-              <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-800/80 font-mono text-[11px] text-zinc-400 max-h-24 overflow-hidden truncate">
+              <div className="p-3 rounded-xl bg-bg border border-border/80 font-mono text-[11px] text-muted max-h-24 overflow-hidden truncate">
                 {slot.code_snippet || "<!-- Empty snippet -->"}
               </div>
             </div>
 
             <button
               onClick={() => setEditingSlot({ ...slot })}
-              className="w-full py-2 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-200 transition-colors flex items-center justify-center gap-1.5"
+              className="w-full py-2 px-3 rounded-xl bg-bg hover:bg-border/40 text-xs font-semibold text-text transition-colors flex items-center justify-center gap-1.5"
             >
               <Sliders className="w-3.5 h-3.5" />
               <span>Configure Placement</span>
@@ -208,12 +208,12 @@ export default function AdminAdsManager() {
       {/* Edit Slot Modal */}
       {editingSlot && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-2xl rounded-3xl bg-zinc-900 border border-zinc-800 p-6 space-y-6 shadow-2xl animate-in fade-in zoom-in-95">
-            <div className="flex items-center justify-between pb-4 border-b border-zinc-800">
-              <h2 className="text-lg font-bold text-white">Configure Slot: {editingSlot.name}</h2>
+          <div className="w-full max-w-2xl rounded-3xl bg-surface border border-border p-6 space-y-6 shadow-2xl animate-in fade-in zoom-in-95">
+            <div className="flex items-center justify-between pb-4 border-b border-border">
+              <h2 className="text-lg font-bold text-text">Configure Slot: {editingSlot.name}</h2>
               <button
                 onClick={() => setEditingSlot(null)}
-                className="p-1.5 rounded-xl bg-zinc-800 text-zinc-400 hover:text-white"
+                className="p-1.5 rounded-xl bg-bg text-muted hover:text-text"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -221,23 +221,23 @@ export default function AdminAdsManager() {
 
             <form onSubmit={handleSaveSlot} className="space-y-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-zinc-300">Slot Display Name</label>
+                <label className="text-xs font-semibold text-text">Slot Display Name</label>
                 <input
                   type="text"
                   value={editingSlot.name}
                   onChange={(e) => setEditingSlot({ ...editingSlot, name: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-800 border border-zinc-700 text-sm text-white focus:outline-none focus:border-indigo-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-bg border border-border text-sm text-text focus:outline-none focus:border-indigo-500"
                   required
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-zinc-300">Device Targeting</label>
+                  <label className="text-xs font-semibold text-text">Device Targeting</label>
                   <select
                     value={editingSlot.device_targeting}
                     onChange={(e) => setEditingSlot({ ...editingSlot, device_targeting: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-800 border border-zinc-700 text-sm text-white focus:outline-none focus:border-indigo-500"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-bg border border-border text-sm text-text focus:outline-none focus:border-indigo-500"
                   >
                     <option value="all">All Devices (Desktop & Mobile)</option>
                     <option value="desktop">Desktop Only</option>
@@ -246,48 +246,48 @@ export default function AdminAdsManager() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-zinc-300">CLS Min Height (Pixels)</label>
+                  <label className="text-xs font-semibold text-text">CLS Min Height (Pixels)</label>
                   <input
                     type="number"
                     min={50}
                     max={1000}
                     value={editingSlot.min_height_px}
                     onChange={(e) => setEditingSlot({ ...editingSlot, min_height_px: parseInt(e.target.value) || 90 })}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-800 border border-zinc-700 text-sm text-white focus:outline-none focus:border-indigo-500 font-mono"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-bg border border-border text-sm text-text focus:outline-none focus:border-indigo-500 font-mono"
                     required
                   />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-zinc-300">Ad Tag or HTML/JS Code Snippet</label>
+                <label className="text-xs font-semibold text-text">Ad Tag or HTML/JS Code Snippet</label>
                 <textarea
                   rows={6}
                   value={editingSlot.code_snippet}
                   onChange={(e) => setEditingSlot({ ...editingSlot, code_snippet: e.target.value })}
                   placeholder="<!-- Paste Google AdSense, Mediavine, or custom banner tag -->"
-                  className="w-full p-4 rounded-2xl bg-zinc-950 border border-zinc-800 font-mono text-xs text-zinc-200 focus:outline-none focus:border-indigo-500 leading-relaxed"
+                  className="w-full p-4 rounded-2xl bg-bg border border-border font-mono text-xs text-text focus:outline-none focus:border-indigo-500 leading-relaxed"
                 />
               </div>
 
-              <label className="p-4 rounded-2xl bg-zinc-800/40 border border-zinc-800 flex items-center gap-3 cursor-pointer">
+              <label className="p-4 rounded-2xl bg-bg/40 border border-border flex items-center gap-3 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={editingSlot.is_enabled}
                   onChange={(e) => setEditingSlot({ ...editingSlot, is_enabled: e.target.checked })}
-                  className="w-4 h-4 rounded text-indigo-600 focus:ring-0 bg-zinc-800 border-zinc-700"
+                  className="w-4 h-4 rounded text-indigo-600 focus:ring-0 bg-bg border-border"
                 />
                 <div>
-                  <span className="text-xs font-semibold text-white block">Slot Enabled</span>
-                  <span className="text-[11px] text-zinc-400 block">Render this placement on targeted public pages</span>
+                  <span className="text-xs font-semibold text-text block">Slot Enabled</span>
+                  <span className="text-[11px] text-muted block">Render this placement on targeted public pages</span>
                 </div>
               </label>
 
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-zinc-800">
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-border">
                 <button
                   type="button"
                   onClick={() => setEditingSlot(null)}
-                  className="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-300 transition-colors"
+                  className="px-4 py-2.5 rounded-xl bg-bg hover:bg-border/40 text-xs font-semibold text-text transition-colors"
                 >
                   Cancel
                 </button>

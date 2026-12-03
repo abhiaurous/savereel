@@ -1,32 +1,46 @@
 import { NextRequest, NextResponse } from "next/server";
-import { DownloaderError, extractVideoInfo } from "@/lib/downloader";
+import {
+  DownloaderError,
+  extractVideoInfo,
+  resolveEphemeralCookies,
+  saveEphemeralCookies,
+} from "@/lib/downloader";
 import { getDb, resolveDataDir } from "@/lib/db";
 import path from "path";
-import fs from "fs";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
-  let tempCookiePath: string | null = null;
-
   try {
     let url = "";
+    let cookiesToken: string | null = null;
+    let cookiePath: string | null = null;
+    const cookieDir = path.join(resolveDataDir(), "temp_cookies");
     const contentType = req.headers.get("content-type") || "";
 
     if (contentType.includes("multipart/form-data")) {
       const formData = await req.formData();
       url = String(formData.get("url") || "").trim();
       const file = formData.get("cookies_file");
+      const tokenInForm = formData.get("cookies_token");
+
       if (file && typeof file === "object" && "arrayBuffer" in file) {
         const buffer = Buffer.from(await (file as File).arrayBuffer());
-        const cookieDir = path.join(resolveDataDir(), "temp_cookies");
-        fs.mkdirSync(cookieDir, { recursive: true });
-        tempCookiePath = path.join(cookieDir, `cookies_${Date.now()}.txt`);
-        fs.writeFileSync(tempCookiePath, buffer);
+        if (buffer.length > 0) {
+          cookiesToken = saveEphemeralCookies(buffer, cookieDir);
+          cookiePath = resolveEphemeralCookies(cookiesToken, cookieDir);
+        }
+      } else if (tokenInForm) {
+        cookiesToken = String(tokenInForm).trim();
+        cookiePath = resolveEphemeralCookies(cookiesToken, cookieDir);
       }
     } else {
       const body = await req.json();
       url = String(body?.url || "").trim();
+      if (body?.cookies_token) {
+        cookiesToken = String(body.cookies_token).trim();
+        cookiePath = resolveEphemeralCookies(cookiesToken, cookieDir);
+      }
     }
 
     if (!url) {
@@ -36,7 +50,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const info = await extractVideoInfo(url, tempCookiePath);
+    const info = await extractVideoInfo(url, cookiePath);
+    if (cookiesToken && cookiePath) {
+      info.cookies_token = cookiesToken;
+    }
 
     // Log anonymous page/lookup metric
     try {
@@ -69,11 +86,5 @@ export async function POST(req: NextRequest) {
       },
       { status: 422 }
     );
-  } finally {
-    if (tempCookiePath && fs.existsSync(tempCookiePath)) {
-      try {
-        fs.unlinkSync(tempCookiePath);
-      } catch {}
-    }
   }
 }

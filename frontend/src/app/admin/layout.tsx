@@ -17,6 +17,8 @@ import {
   ExternalLink,
   Shield,
   Loader2,
+  Menu,
+  X,
 } from "lucide-react";
 import Logo from "@/components/Logo";
 import { adminFetch } from "@/lib/adminApi";
@@ -31,6 +33,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const router = useRouter();
   const [user, setUser] = useState<AdminUser | null>(null);
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const isLoginPage = pathname === "/admin/login";
 
@@ -99,9 +102,40 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   ];
 
   return (
-    <div className="min-h-screen flex bg-bg text-text antialiased font-sans">
+    <div className="min-h-screen flex flex-col md:flex-row bg-bg text-text antialiased font-sans">
+      {/* Mobile Header */}
+      <header className="md:hidden h-14 px-4 border-b border-border bg-surface flex items-center justify-between sticky top-0 z-30">
+        <div className="flex items-center gap-2.5">
+          <Logo variant="icon" size={24} asLink={false} />
+          <span className="font-semibold text-sm tracking-tight text-text">
+            SaveReel<span className="text-accent font-normal">.pro</span>{" "}
+            <span className="text-xs font-normal text-muted">Admin</span>
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={() => setMobileNavOpen(!mobileNavOpen)}
+          aria-label="Toggle admin menu"
+          className="w-10 h-10 flex items-center justify-center rounded-card border border-border bg-bg text-text"
+        >
+          {mobileNavOpen ? <X className="w-5 h-5" strokeWidth={1.5} /> : <Menu className="w-5 h-5" strokeWidth={1.5} />}
+        </button>
+      </header>
+
+      {/* Mobile Backdrop */}
+      {mobileNavOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-black/40 md:hidden"
+          onClick={() => setMobileNavOpen(false)}
+        />
+      )}
+
       {/* Sidebar */}
-      <aside className="w-64 border-r border-border bg-surface flex flex-col justify-between shrink-0">
+      <aside
+        className={`fixed md:static inset-y-0 left-0 z-40 w-64 border-r border-border bg-surface flex flex-col justify-between shrink-0 transition-transform duration-150 ${
+          mobileNavOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
+        }`}
+      >
         <div>
           {/* Admin Header */}
           <div className="h-16 px-5 border-b border-border flex items-center justify-between">
@@ -114,6 +148,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 <span className="text-[10px] uppercase font-bold tracking-wider text-muted block -mt-0.5">Admin Center</span>
               </div>
             </div>
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(false)}
+              aria-label="Close menu"
+              className="md:hidden p-1.5 rounded-card text-muted hover:text-text"
+            >
+              <X className="w-4 h-4" strokeWidth={1.5} />
+            </button>
           </div>
 
           {/* Nav Links */}
@@ -125,6 +167,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 <Link
                   key={item.href}
                   href={item.href}
+                  onClick={() => setMobileNavOpen(false)}
                   className={`flex items-center gap-3 px-3.5 py-2.5 rounded-card text-xs font-medium transition-colors duration-150 ${
                     isActive
                       ? "bg-accent/10 text-accent font-semibold"
@@ -168,7 +211,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 overflow-y-auto">
-        <main className="p-8 max-w-7xl w-full mx-auto">{children}</main>
+        <main className="p-4 sm:p-8 max-w-7xl w-full mx-auto">{children}</main>
       </div>
     </div>
   );

@@ -78,6 +78,7 @@ export function getDownloadUrl(
     formatId?: string;
     type?: "video" | "audio";
     audioFormat?: string;
+    title?: string;
     cookiesToken?: string;
   }
 ): string {
@@ -94,6 +95,10 @@ export function getDownloadUrl(
 
   if (options.audioFormat) {
     params.set("audio_format", options.audioFormat);
+  }
+
+  if (options.title) {
+    params.set("title", options.title.slice(0, 120));
   }
 
   if (options.cookiesToken) {

@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { downloadZipArchive } from "@/lib/downloader";
+import {
+  buildContentDisposition,
+  downloadZipArchive,
+  resolveEphemeralCookies,
+} from "@/lib/downloader";
 import { resolveDataDir } from "@/lib/db";
 import path from "path";
 import fs from "fs";
@@ -10,12 +14,15 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const url = searchParams.get("url")?.trim();
   const heightParam = searchParams.get("height");
+  const cookiesToken = searchParams.get("cookies_token");
 
   if (!url) {
     return NextResponse.json({ detail: "Missing 'url' query parameter" }, { status: 400 });
   }
 
   const height = heightParam ? parseInt(heightParam, 10) : null;
+  const cookieDir = path.join(resolveDataDir(), "temp_cookies");
+  const cookiePath = resolveEphemeralCookies(cookiesToken, cookieDir);
   const taskDir = path.join(
     resolveDataDir(),
     "temp_downloads",
@@ -27,6 +34,7 @@ export async function GET(req: NextRequest) {
       url,
       height: isNaN(height as number) ? null : height,
       outputDirectory: taskDir,
+      cookiePath,
     });
 
     const stat = fs.statSync(zipPath);
@@ -61,10 +69,7 @@ export async function GET(req: NextRequest) {
     });
 
     const headers = new Headers();
-    headers.set(
-      "Content-Disposition",
-      `attachment; filename="${encodeURIComponent(zipFilename)}"; filename*=UTF-8''${encodeURIComponent(zipFilename)}`
-    );
+    headers.set("Content-Disposition", buildContentDisposition(zipFilename));
     headers.set("Content-Type", "application/zip");
     headers.set("Content-Length", String(stat.size));
     headers.set("Access-Control-Expose-Headers", "Content-Disposition");

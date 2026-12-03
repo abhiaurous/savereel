@@ -26,11 +26,13 @@ export function ResultCard({ media, onReset, onError }: ResultCardProps) {
   const [activeTab, setActiveTab] = useState<"video" | "audio">("video");
   const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
 
+  const mediaUrl = media.url || media.original_url || "";
+
   const isYouTube =
     media.platform.toLowerCase().includes("youtube") ||
     media.platform.toLowerCase().includes("short") ||
-    media.url.toLowerCase().includes("youtube.com") ||
-    media.url.toLowerCase().includes("youtu.be");
+    mediaUrl.toLowerCase().includes("youtube.com") ||
+    mediaUrl.toLowerCase().includes("youtu.be");
 
   const videoFormats = media.formats.filter((f) => f.type === "video");
   const audioFormats = media.formats.filter((f) => f.type === "audio");
@@ -56,10 +58,11 @@ export function ResultCard({ media, onReset, onError }: ResultCardProps) {
 
   const handleDownloadMp4 = (format: FormatOption) => {
     const key = `mp4-${format.height || format.format_id}`;
-    const endpoint = getDownloadUrl(media.url, {
+    const endpoint = getDownloadUrl(mediaUrl, {
       height: format.height,
       formatId: format.format_id,
       type: "video",
+      title: media.title,
       cookiesToken: media.cookies_token,
     });
     triggerDownload(endpoint, key);
@@ -67,16 +70,17 @@ export function ResultCard({ media, onReset, onError }: ResultCardProps) {
 
   const handleDownloadZip = (format: FormatOption) => {
     const key = `zip-${format.height || format.format_id}`;
-    const endpoint = getDownloadZipUrl(media.url, format.height, media.cookies_token);
+    const endpoint = getDownloadZipUrl(mediaUrl, format.height, media.cookies_token);
     triggerDownload(endpoint, key);
   };
 
   const handleDownloadAudio = (format: FormatOption) => {
     const key = `audio-${format.audio_format || format.ext}`;
-    const endpoint = getDownloadUrl(media.url, {
+    const endpoint = getDownloadUrl(mediaUrl, {
       type: "audio",
       audioFormat: format.audio_format || format.ext,
       formatId: format.format_id,
+      title: media.title,
       cookiesToken: media.cookies_token,
     });
     triggerDownload(endpoint, key);

@@ -2,6 +2,7 @@ import { execFile, execFileSync, spawn } from "child_process";
 import path from "path";
 import fs from "fs";
 import https from "https";
+import crypto from "crypto";
 import { promisify } from "util";
 import JSZip from "jszip";
 
@@ -28,7 +29,9 @@ export interface VideoInfoResponse {
   duration_formatted: string;
   uploader: string;
   platform: string;
+  url: string;
   original_url: string;
+  cookies_token?: string;
   formats: MediaFormatOption[];
 }
 
@@ -278,6 +281,61 @@ export function sanitizeFilename(name: string): string {
   return cleaned || "SaveReel_Media";
 }
 
+export function buildContentDisposition(filename: string): string {
+  const asciiFallback =
+    filename
+      .replace(/[^\x20-\x7E]/g, "_")
+      .replace(/["\\]/g, "_")
+      .trim() || "SaveReel_Media";
+  return `attachment; filename="${asciiFallback}"; filename*=UTF-8''${encodeURIComponent(filename)}`;
+}
+
+const COOKIE_TTL_MS = 30 * 60 * 1000;
+
+export function cleanupExpiredCookies(cookieDir: string): void {
+  try {
+    if (!fs.existsSync(cookieDir)) return;
+    const now = Date.now();
+    for (const file of fs.readdirSync(cookieDir)) {
+      const fullPath = path.join(cookieDir, file);
+      try {
+        const stat = fs.statSync(fullPath);
+        if (now - stat.mtimeMs > COOKIE_TTL_MS) {
+          fs.unlinkSync(fullPath);
+        }
+      } catch {}
+    }
+  } catch {}
+}
+
+export function saveEphemeralCookies(content: Buffer, cookieDir: string): string {
+  cleanupExpiredCookies(cookieDir);
+  fs.mkdirSync(cookieDir, { recursive: true });
+  const token = crypto.randomBytes(16).toString("hex");
+  const cookiePath = path.join(cookieDir, `${token}.txt`);
+  fs.writeFileSync(cookiePath, content);
+  return token;
+}
+
+export function resolveEphemeralCookies(
+  token: string | null | undefined,
+  cookieDir: string
+): string | null {
+  if (!token || !/^[a-f0-9]{24,64}$/.test(token)) return null;
+  const cookiePath = path.join(cookieDir, `${token}.txt`);
+  if (!fs.existsSync(cookiePath)) return null;
+  try {
+    const stat = fs.statSync(cookiePath);
+    if (Date.now() - stat.mtimeMs > COOKIE_TTL_MS) {
+      fs.unlinkSync(cookiePath);
+      return null;
+    }
+    return cookiePath;
+  } catch {
+    return null;
+  }
+}
+
 export function cleanAndDedupeFormats(rawInfo: any): MediaFormatOption[] {
   const rawFormats = rawInfo.formats || [];
   const cleaned: MediaFormatOption[] = [];
@@ -446,6 +504,7 @@ export async function extractVideoInfo(
       duration_formatted: formatDuration(duration),
       uploader: rawInfo.uploader || rawInfo.channel || "Unknown Creator",
       platform,
+      url: safeUrl,
       original_url: safeUrl,
       formats,
     };
@@ -503,8 +562,9 @@ export async function downloadMediaFile(options: {
     fs.mkdirSync(outputDirectory, { recursive: true });
   }
 
-  const baseName = options.outputFilename || `savereel_${Date.now()}`;
-  const template = path.join(outputDirectory, `${baseName}.%(ext)s`);
+  const tempBaseName = `savereel_dl_${Date.now()}`;
+  const displayBaseName = sanitizeFilename(options.outputFilename || "SaveReel_Media");
+  const template = path.join(outputDirectory, `${tempBaseName}.%(ext)s`);
 
   const args: string[] = ["--no-playlist", "--no-warnings", "-o", template];
 
@@ -548,21 +608,25 @@ export async function downloadMediaFile(options: {
       }
 
       const files = fs.readdirSync(outputDirectory);
-      const matched = files.find((f) => f.startsWith(baseName));
+      const matched =
+        files.find(
+          (f) => f.startsWith(tempBaseName) && !f.endsWith(".part") && !f.endsWith(".ytdl")
+        ) || files.find((f) => !f.endsWith(".part") && !f.endsWith(".ytdl"));
 
       if (!matched) {
         return reject(new Error("Downloaded file could not be located on disk."));
       }
 
       const filePath = path.join(outputDirectory, matched);
-      const ext = path.extname(matched).toLowerCase();
+      const ext = path.extname(matched).toLowerCase() || (audioOnly ? `.${audioFormat}` : ".mp4");
       let mimeType = "application/octet-stream";
       if (ext === ".mp4") mimeType = "video/mp4";
       else if (ext === ".mp3") mimeType = "audio/mpeg";
       else if (ext === ".m4a") mimeType = "audio/mp4";
       else if (ext === ".webm") mimeType = "video/webm";
 
-      resolve({ filePath, filename: matched, mimeType });
+      const finalFilename = `${displayBaseName}${ext}`;
+      resolve({ filePath, filename: finalFilename, mimeType });
     });
 
     proc.on("error", (err) => reject(err));

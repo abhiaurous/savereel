@@ -7,8 +7,8 @@ import { adminFetch } from "@/lib/adminApi";
 export default function AdminSEOSettings() {
   const [siteName, setSiteName] = useState("SaveReel.pro");
   const [titleTemplate, setTitleTemplate] = useState("%s | SaveReel.pro");
-  const [defaultOgImage, setDefaultOgImage] = useState("/og-image.png");
-  const [canonicalDomain, setCanonicalDomain] = useState("http://localhost:3000");
+  const [defaultOgImage, setDefaultOgImage] = useState("/brand/og-image.png");
+  const [canonicalDomain, setCanonicalDomain] = useState("https://savereel.pro");
   const [robotsTxt, setRobotsTxt] = useState("");
   const [lastSitemapRun, setLastSitemapRun] = useState<string | null>(null);
 
@@ -86,7 +86,7 @@ export default function AdminSEOSettings() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-20 text-zinc-400 gap-3">
+      <div className="flex items-center justify-center py-20 text-muted gap-3">
         <Loader2 className="w-5 h-5 animate-spin text-indigo-500" />
         <span className="text-sm">Loading SEO configuration...</span>
       </div>
@@ -97,8 +97,8 @@ export default function AdminSEOSettings() {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-black tracking-tight text-white">SEO & Robots Settings</h1>
-        <p className="text-xs sm:text-sm text-zinc-400 mt-1">
+        <h1 className="text-2xl font-black tracking-tight text-text">SEO & Robots Settings</h1>
+        <p className="text-xs sm:text-sm text-muted mt-1">
           Configure canonical domains, global metadata templates, dynamic robots.txt, and sitemaps.
         </p>
       </div>
@@ -107,25 +107,25 @@ export default function AdminSEOSettings() {
         <div
           className={`p-4 rounded-2xl flex items-center justify-between text-xs font-semibold ${
             notification.type === "success"
-              ? "bg-emerald-950/40 text-emerald-300 border border-emerald-800/50"
-              : "bg-red-950/40 text-red-300 border border-red-800/50"
+              ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
+              : "bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20"
           }`}
         >
           <span>{notification.message}</span>
-          <button onClick={() => setNotification(null)} className="text-zinc-400 hover:text-white">
+          <button onClick={() => setNotification(null)} className="text-muted hover:text-text">
             <X className="w-4 h-4" />
           </button>
         </div>
       )}
 
       {/* Sitemap Quick Action Card */}
-      <div className="p-6 rounded-3xl bg-zinc-900 border border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="p-6 rounded-3xl bg-surface border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <span className="text-xs font-bold uppercase tracking-wider text-indigo-400 block">Sitemap Engine</span>
-          <h3 className="text-base font-bold text-white mt-1">Dynamic sitemap.xml</h3>
-          <p className="text-xs text-zinc-400 mt-0.5">
+          <h3 className="text-base font-bold text-text mt-1">Dynamic sitemap.xml</h3>
+          <p className="text-xs text-muted mt-0.5">
             Last run:{" "}
-            <span className="font-mono text-zinc-200">
+            <span className="font-mono text-text">
               {lastSitemapRun ? new Date(lastSitemapRun).toLocaleString() : "Never"}
             </span>
           </p>
@@ -135,7 +135,7 @@ export default function AdminSEOSettings() {
           <a
             href="/sitemap.xml"
             target="_blank"
-            className="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-300 transition-colors inline-flex items-center gap-1.5"
+            className="px-3.5 py-2 rounded-xl bg-bg hover:bg-border/40 text-xs font-semibold text-text transition-colors inline-flex items-center gap-1.5"
           >
             <span>View XML</span>
             <ExternalLink className="w-3.5 h-3.5" />
@@ -152,51 +152,51 @@ export default function AdminSEOSettings() {
       </div>
 
       <form onSubmit={handleSave} className="space-y-6">
-        <div className="p-6 rounded-3xl bg-zinc-900 border border-zinc-800 space-y-4">
-          <h2 className="text-base font-bold text-white">Global Domain & Meta Defaults</h2>
+        <div className="p-6 rounded-3xl bg-surface border border-border space-y-4">
+          <h2 className="text-base font-bold text-text">Global Domain & Meta Defaults</h2>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-zinc-300">Site Name</label>
+              <label className="text-xs font-semibold text-text">Site Name</label>
               <input
                 type="text"
                 value={siteName}
                 onChange={(e) => setSiteName(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-800 border border-zinc-700 text-sm text-white focus:outline-none focus:border-indigo-500"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-bg border border-border text-sm text-text focus:outline-none focus:border-indigo-500"
                 required
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-zinc-300">Title Template</label>
+              <label className="text-xs font-semibold text-text">Title Template</label>
               <input
                 type="text"
                 value={titleTemplate}
                 onChange={(e) => setTitleTemplate(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-800 border border-zinc-700 text-sm text-white focus:outline-none focus:border-indigo-500 font-mono text-xs"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-bg border border-border text-sm text-text focus:outline-none focus:border-indigo-500 font-mono text-xs"
                 required
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-zinc-300">Canonical Domain (Origin)</label>
+              <label className="text-xs font-semibold text-text">Canonical Domain (Origin)</label>
               <input
                 type="text"
                 value={canonicalDomain}
                 onChange={(e) => setCanonicalDomain(e.target.value)}
                 placeholder="https://yourdomain.com"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-800 border border-zinc-700 text-sm text-white focus:outline-none focus:border-indigo-500 font-mono text-xs"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-bg border border-border text-sm text-text focus:outline-none focus:border-indigo-500 font-mono text-xs"
                 required
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-zinc-300">Default OpenGraph Image Path</label>
+              <label className="text-xs font-semibold text-text">Default OpenGraph Image Path</label>
               <input
                 type="text"
                 value={defaultOgImage}
                 onChange={(e) => setDefaultOgImage(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-800 border border-zinc-700 text-sm text-white focus:outline-none focus:border-indigo-500 font-mono text-xs"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-bg border border-border text-sm text-text focus:outline-none focus:border-indigo-500 font-mono text-xs"
                 required
               />
             </div>
@@ -204,11 +204,11 @@ export default function AdminSEOSettings() {
         </div>
 
         {/* Robots.txt Editor */}
-        <div className="p-6 rounded-3xl bg-zinc-900 border border-zinc-800 space-y-4">
+        <div className="p-6 rounded-3xl bg-surface border border-border space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-base font-bold text-white">Dynamic robots.txt Content</h2>
-              <p className="text-xs text-zinc-400">Controls crawling permissions for search engine bots.</p>
+              <h2 className="text-base font-bold text-text">Dynamic robots.txt Content</h2>
+              <p className="text-xs text-muted">Controls crawling permissions for search engine bots.</p>
             </div>
             <a
               href="/robots.txt"
@@ -224,7 +224,7 @@ export default function AdminSEOSettings() {
             rows={7}
             value={robotsTxt}
             onChange={(e) => setRobotsTxt(e.target.value)}
-            className="w-full p-4 rounded-2xl bg-zinc-950 border border-zinc-800 font-mono text-xs text-zinc-200 focus:outline-none focus:border-indigo-500 leading-relaxed"
+            className="w-full p-4 rounded-2xl bg-bg border border-border font-mono text-xs text-text focus:outline-none focus:border-indigo-500 leading-relaxed"
             required
           />
         </div>

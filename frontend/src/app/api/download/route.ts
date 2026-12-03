@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
+  buildContentDisposition,
   detectPlatform,
   downloadMediaFile,
   extractVideoInfo,
+  resolveEphemeralCookies,
   sanitizeFilename,
 } from "@/lib/downloader";
 import { getDb, resolveDataDir } from "@/lib/db";
@@ -19,6 +21,7 @@ export async function GET(req: NextRequest) {
   const mediaType = (searchParams.get("type") || searchParams.get("kind") || "video").toLowerCase();
   const audioFormat = searchParams.get("audio_format") || "mp3";
   const titleParam = searchParams.get("title");
+  const cookiesToken = searchParams.get("cookies_token");
 
   if (!url) {
     return NextResponse.json({ detail: "Missing 'url' query parameter" }, { status: 400 });
@@ -27,6 +30,8 @@ export async function GET(req: NextRequest) {
   const height = heightParam ? parseInt(heightParam, 10) : null;
   const isAudio = mediaType === "audio";
   const platform = detectPlatform(url);
+  const cookieDir = path.join(resolveDataDir(), "temp_cookies");
+  const cookiePath = resolveEphemeralCookies(cookiesToken, cookieDir);
 
   const taskDir = path.join(
     resolveDataDir(),
@@ -46,7 +51,7 @@ export async function GET(req: NextRequest) {
     let resolvedTitle = titleParam;
     if (!resolvedTitle) {
       try {
-        const info = await extractVideoInfo(url);
+        const info = await extractVideoInfo(url, cookiePath);
         resolvedTitle = info.title;
       } catch {
         resolvedTitle = "SaveReel_Media";
@@ -62,6 +67,7 @@ export async function GET(req: NextRequest) {
       audioOnly: isAudio,
       audioFormat,
       outputFilename: safeTitle,
+      cookiePath,
     });
 
     if (!fs.existsSync(filePath)) {
@@ -111,10 +117,7 @@ export async function GET(req: NextRequest) {
     });
 
     const headers = new Headers();
-    headers.set(
-      "Content-Disposition",
-      `attachment; filename="${encodeURIComponent(filename)}"; filename*=UTF-8''${encodeURIComponent(filename)}`
-    );
+    headers.set("Content-Disposition", buildContentDisposition(filename));
     headers.set("Content-Type", mimeType);
     headers.set("Content-Length", String(stat.size));
     headers.set("Access-Control-Expose-Headers", "Content-Disposition");
